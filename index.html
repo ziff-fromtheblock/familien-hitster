@@ -67,12 +67,10 @@
             padding-bottom: env(safe-area-inset-bottom);
         }
 
-        /* Kein versehentliches Doppel-Tipp-Zoomen auf iPad/iPhone */
         button, input, select, a {
             touch-action: manipulation;
         }
 
-        /* Taktile Schallplatte */
         .vinyl-record {
             background:
                 radial-gradient(circle at center,
@@ -96,7 +94,6 @@
             animation: spinVinyl 3.6s linear infinite;
         }
 
-        /* Animierter Plattenspieler-Tonarm */
         .tonearm {
             transform-origin: 78% 18%;
             transform: rotate(-28deg);
@@ -106,7 +103,6 @@
             transform: rotate(4deg);
         }
 
-        /* Physische Hitster-Karte aus festem Papier */
         .hit-card {
             background: #F6F1E7;
             color: #171614;
@@ -124,14 +120,12 @@
             animation: cardPop 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
-        /* Nur die Jahresleiste dreht sich optional um 180° für die Gegenseite */
         #timeline-rotatable {
             transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
             transform-origin: center center;
             will-change: transform;
         }
 
-        /* Taktiler Jahres-Schieberegler für den Showdown (iPad-optimiert) */
         input[type="range"].year-slider {
             -webkit-appearance: none;
             appearance: none;
@@ -161,7 +155,6 @@
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
         }
 
-        /* Flüssiges iPad-Scrollen für die Zeitlinie */
         .timeline-scroll {
             -webkit-overflow-scrolling: touch;
         }
@@ -288,7 +281,7 @@
                     Wer sitzt heute am Tisch?
                 </h2>
                 <p class="text-sm text-paper/60 mt-1.5 max-w-2xl">
-                    Eure Spieler &amp; Teams werden automatisch gespeichert – beim nächsten Öffnen könnt ihr direkt losspielen.
+                    Spieler, Teams &amp; Lieblings-Playlists werden automatisch gespeichert. Wählt unten eine oder mehrere Kategorien und legt los!
                 </p>
             </div>
 
@@ -341,6 +334,25 @@
                 </div>
             </div>
 
+            <!-- Musik-Kategorien (Mehrfachauswahl!) -->
+            <div class="bg-surface border border-white/10 rounded-3xl p-5 sm:p-6 shadow-xl mb-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="font-display font-bold text-lg text-paper">Musik-Modus &amp; Kategorien</h3>
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-coral/15 text-coral border border-coral/25">
+                                Mehrfachauswahl
+                            </span>
+                        </div>
+                        <p class="text-xs text-paper/55 mt-0.5">Kombiniere beliebig viele Kategorien – gilt für den eingebauten Katalog und den Spotify Live-Katalog.</p>
+                    </div>
+                    <button onclick="UI.openModal('spotify-modal')" class="text-xs font-bold text-spotify hover:underline">
+                        + Eigene Spotify-Playlists
+                    </button>
+                </div>
+                <div id="category-selector" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+            </div>
+
             <!-- Spiel-Optionen -->
             <div class="bg-surface border border-white/10 rounded-3xl p-5 sm:p-6 shadow-xl mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <div>
@@ -377,9 +389,9 @@
 
             <!-- Aktiver Song-Pool -->
             <div class="mb-6 px-4 py-3 rounded-2xl bg-surface/60 border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-paper/75">
-                <span id="setup-pool-info">Aktiver Song-Pool: <strong class="text-paper">166 kuratierte Familien-Hits (1958–2024)</strong></span>
+                <span id="setup-pool-info">Aktiver Song-Pool: <strong class="text-paper">240+ kuratierte Familien-Hits</strong></span>
                 <button onclick="UI.openModal('spotify-modal')" class="text-spotify hover:underline font-bold">
-                    Spotify &amp; Bluetooth/iPad konfigurieren ➔
+                    Spotify, Live-Katalog &amp; Playlists ➔
                 </button>
             </div>
 
@@ -399,9 +411,12 @@
 
             <!-- Feste Punkte- & Kartenübersicht aller Mitspielenden -->
             <div class="bg-surface/80 border border-white/10 rounded-2xl p-3">
-                <div class="flex items-center justify-between px-1 pr-12 mb-2">
-                    <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-paper/45">Punkte &amp; Spielstand</span>
-                    <span id="turn-counter" class="text-[11px] font-bold text-paper/55">Runde 1</span>
+                <div class="flex items-center justify-between px-1 pr-12 mb-2 gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-paper/45 shrink-0">Spielstand</span>
+                        <span id="active-mode-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-coral/15 text-coral border border-coral/25 truncate">Familien-Mix</span>
+                    </div>
+                    <span id="turn-counter" class="text-[11px] font-bold text-paper/55 shrink-0">Runde 1</span>
                 </div>
                 <div id="scoreboard" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
             </div>
@@ -668,13 +683,13 @@
     </div>
 
     <!-- =======================================================
-         MODAL 3: SPOTIFY PREMIUM, IPAD-BLUETOOTH & SONG-POOLS
+         MODAL 3: SPOTIFY PREMIUM, IPAD-BLUETOOTH & 500-SONG PLAYLISTS
          ======================================================= -->
     <div id="spotify-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-surface border border-white/15 rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-pop my-auto">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="font-display font-bold text-xl text-paper flex items-center gap-2">
-                    <span id="spotify-modal-dot" class="text-mustard">●</span> Spotify Premium &amp; Bluetooth
+                    <span id="spotify-modal-dot" class="text-mustard">●</span> Spotify Premium &amp; Pools
                 </h3>
                 <button onclick="UI.closeModal('spotify-modal')" class="text-paper/50 hover:text-paper text-xl font-bold px-2">✕</button>
             </div>
@@ -705,18 +720,48 @@
                     <option value="">Suche aktive Spotify-Geräte...</option>
                 </select>
                 <p id="spotify-ios-hint" class="text-[11px] text-paper/70 leading-snug">
-                    <strong class="text-paper">Mobil mit Bluetooth-Box:</strong> Kopple das iPad ganz normal per Bluetooth. Tippe kurz auf <em>Spotify-App aufwecken</em> (dort 1× Play &amp; Pause) und komm zurück – dein <strong class="text-paper">iPad</strong> verbindet sich jetzt automatisch!
+                    <strong class="text-paper">Mobil mit Bluetooth-Box:</strong> Kopple das iPad per Bluetooth, tippe kurz auf <em>Spotify-App aufwecken</em> (1× Play &amp; Pause) und komm zurück – dein <strong class="text-paper">iPad</strong> verbindet sich automatisch!
                 </p>
+            </div>
+
+            <!-- Song-Pool Auswahl + Multi-Playlist-Speicher -->
+            <div class="mb-4 p-3.5 rounded-2xl bg-table border border-white/10 space-y-2.5">
+                <div class="text-[11px] font-bold text-paper/60 uppercase tracking-wider">Song-Quelle wählen</div>
+                <select id="select-spotify-pool" onchange="SpotifyAuth.onPoolModeChange()"
+                    class="w-full bg-surface border border-white/15 rounded-xl px-3 py-2 text-xs font-semibold text-paper focus:outline-none focus:border-spotify">
+                    <option value="curated" selected>Geprüfter Katalog (240+ Hits &amp; 6 Kategorien, 100 % echte Jahre)</option>
+                    <option value="live">Spotify Live-Katalog (unendlich, Remaster-Filter + Kategorien)</option>
+                    <option value="playlist">Eigene Spotify-Playlists (bis 500 Songs je Playlist)</option>
+                </select>
+
+                <div id="spotify-live-info" class="hidden text-[11px] text-paper/65 bg-surface/70 rounded-xl p-2.5 leading-snug">
+                    Sucht live in Spotify nach bekannten Hits (hohe Popularität) passend zu Geburtsjahr &amp; euren gewählten Kategorien und filtert offensichtliche „Best Of“- &amp; Remaster-Alben heraus.
+                </div>
+
+                <div id="spotify-playlist-box" class="hidden space-y-2.5 pt-1">
+                    <div class="flex gap-2">
+                        <input id="input-spotify-playlist" type="text" placeholder="Spotify Playlist-Link oder ID..."
+                            class="flex-1 bg-surface border border-white/15 rounded-lg px-3 py-2 text-xs text-paper placeholder-paper/35 focus:outline-none focus:border-spotify">
+                        <button onclick="SpotifyAuth.loadPlaylist()"
+                            class="px-3 py-2 rounded-lg bg-spotify text-ink text-xs font-bold shrink-0 transition">
+                            Laden (bis 500)
+                        </button>
+                    </div>
+                    <div id="spotify-playlist-status" class="text-[11px] text-paper/55">
+                        In Spotify „Teilen → Link kopieren“ tippen. Geladene Playlists werden unten gespeichert!
+                    </div>
+                    <div id="saved-playlists-list" class="space-y-1.5 pt-1"></div>
+                </div>
             </div>
 
             <div class="mb-4">
                 <label class="block text-[11px] font-bold text-paper/50 uppercase tracking-wider mb-1.5">Spotify Client ID</label>
                 <input id="input-spotify-client-id" type="text" value="ab3c06d0206b48729f6a1fefa8b775ce"
-                    class="w-full bg-table border border-white/15 rounded-xl px-3.5 py-2.5 text-sm font-mono text-spotify focus:outline-none focus:border-spotify">
+                    class="w-full bg-table border border-white/15 rounded-xl px-3.5 py-2 text-xs font-mono text-spotify focus:outline-none focus:border-spotify">
             </div>
 
-            <div class="mb-4 p-3.5 rounded-2xl bg-spotify/10 border border-spotify/25">
-                <div class="text-[11px] font-bold text-spotify uppercase tracking-wider mb-1">
+            <div class="mb-5 p-3 rounded-2xl bg-spotify/10 border border-spotify/25">
+                <div class="text-[10px] font-bold text-spotify uppercase tracking-wider mb-1">
                     Redirect URI fürs Spotify Dashboard
                 </div>
                 <div class="flex items-center gap-2">
@@ -726,29 +771,6 @@
                         class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-paper text-xs font-bold shrink-0 transition">
                         Kopieren
                     </button>
-                </div>
-            </div>
-
-            <div class="mb-5 p-3.5 rounded-2xl bg-table border border-white/10 space-y-2.5">
-                <div class="text-[11px] font-bold text-paper/60 uppercase tracking-wider">Song-Pool (mit Spotify Premium)</div>
-                <select id="select-spotify-pool" onchange="SpotifyAuth.onPoolModeChange()"
-                    class="w-full bg-surface border border-white/15 rounded-xl px-3 py-2 text-xs font-semibold text-paper focus:outline-none focus:border-spotify">
-                    <option value="curated" selected>Kuratierte Familien-Liste (160+ Top-Hits, geprüfte Jahre)</option>
-                    <option value="live">Spotify Live-Katalog (passend zum Geburtsjahr)</option>
-                    <option value="playlist">Eigene Spotify-Playlist importieren</option>
-                </select>
-                <div id="spotify-playlist-box" class="hidden space-y-2 pt-1">
-                    <div class="flex gap-2">
-                        <input id="input-spotify-playlist" type="text" placeholder="Spotify Playlist-Link oder ID..."
-                            class="flex-1 bg-surface border border-white/15 rounded-lg px-3 py-2 text-xs text-paper placeholder-paper/35 focus:outline-none focus:border-spotify">
-                        <button onclick="SpotifyAuth.loadPlaylist()"
-                            class="px-3 py-2 rounded-lg bg-spotify text-ink text-xs font-bold shrink-0 transition">
-                            Laden
-                        </button>
-                    </div>
-                    <div id="spotify-playlist-status" class="text-[11px] text-paper/50">
-                        In Spotify auf „Teilen → Playlist-Link kopieren“ tippen und hier einfügen.
-                    </div>
                 </div>
             </div>
 
@@ -776,9 +798,9 @@
                 <button onclick="UI.closeModal('rules-modal')" class="text-paper/50 hover:text-paper text-xl font-bold px-2">✕</button>
             </div>
             <ul class="space-y-3 text-sm text-paper/75 leading-relaxed mb-5">
-                <li><strong class="text-paper">1. Geburtsjahr &amp; Teams:</strong> Jeder Platz bekommt Songs aus einer fairen Musik-Ära. In gemischten Teams (z. B. Kind + Erwachsener) wechselt das Spiel automatisch zwischen den Äras beider Partner!</li>
-                <li><strong class="text-paper">2. Luftige Kids-Zeitlinie:</strong> Kinder bekommen bekannte Hits über mehrere Jahrzehnte (Disney, Film- &amp; Party-Klassiker bis heute) und das Spiel achtet automatisch darauf, dass die Jahre nicht zu eng aneinander kleben.</li>
-                <li><strong class="text-paper">3. Kids-Vorteil:</strong> Kinder bis 12 Jahre haben ±3 Jahre Toleranz (gemischte Teams mit Kind: ±1 Jahr) und dürfen den kostenlosen Kids-Tipp nutzen.</li>
+                <li><strong class="text-paper">1. Geburtsjahr &amp; Kategorien:</strong> Kombiniert im Setup beliebig viele Kategorien (z. B. Trash &amp; Guilty + Hip-Hop + Filmhits) oder ladet eigene Spotify-Playlists bis 500 Songs.</li>
+                <li><strong class="text-paper">2. Luftige Kids-Zeitlinie:</strong> Kinder bekommen bekannte Hits über mehrere Jahrzehnte und das Spiel achtet automatisch auf große Jahresabstände.</li>
+                <li><strong class="text-paper">3. Kids-Vorteil:</strong> Kinder bis 12 Jahre haben ±3 Jahre Toleranz (gemischte Teams mit Kind: ±1 Jahr) und den kostenlosen Kids-Tipp.</li>
                 <li><strong class="text-paper">4. Spoilerfreier Showdown:</strong> Erst stellen Erwachsene ihr Jahr per Regler ein, danach wählen die Kids aus 3 Jahreszahlen.</li>
             </ul>
             <div class="text-right">
@@ -810,7 +832,7 @@
     <script>
         /**
          * ============================================================
-         * 1. KONSTANTEN: SITZPLÄTZE & JAHRZEHNT-FARBEN
+         * 1. KONSTANTEN: SITZPLÄTZE, KATEGORIEN & JAHRZEHNT-FARBEN
          * ============================================================
          */
         const CURRENT_YEAR = new Date().getFullYear();
@@ -821,6 +843,19 @@
             left:   { key: 'left',   label: 'Hier',      arrow: '↓', deg: 0 },
             right:  { key: 'right',  label: 'Gegenüber', arrow: '↑', deg: 180 }
         };
+
+        const CATEGORIES = [
+            { id: 'all',     label: 'Familien-Mix',       sub: 'Alle Hits querbeet',     liveQuery: '' },
+            { id: 'guilty',  label: 'Trash & Guilty',     sub: '90er, Party & Ohrwürmer', liveQuery: 'genre:eurodance OR genre:schlager OR genre:dance-pop' },
+            { id: 'hiphop',  label: 'Hip-Hop & Rap',      sub: 'Oldschool bis Deutschrap', liveQuery: 'genre:hip-hop' },
+            { id: 'film',    label: 'Film & Disney',      sub: 'Kino, Serien & Soundtracks', liveQuery: 'genre:soundtrack' },
+            { id: 'rock',    label: 'Rock & Hymnen',      sub: 'Gitarren & Stadion-Hits', liveQuery: 'genre:rock' },
+            { id: 'deutsch', label: 'Deutsch & Kult',     sub: 'NDW, Deutschpop & Kult', liveQuery: 'genre:german-pop' }
+        ];
+
+        function getCategoryMeta(id) {
+            return CATEGORIES.find(c => c.id === id) || CATEGORIES[0];
+        }
 
         function getDecadeColor(year) {
             if (year < 1970) return '#B45309';
@@ -846,9 +881,15 @@
                 'live at', 'live in', 'live from', 'party version', 'kidz bop', 'minions'
             ],
 
+            compilationWords: [
+                'greatest hits', 'best of', 'the collection', 'anthology', 'ultimate hits',
+                'hits of the', '80s hits', '90s hits', '2000s hits', 'bravo hits', 'ballermann',
+                'remastered', 'anniversary edition', 'essential', 'very best'
+            ],
+
             soundtrackMarkers: [
                 'dschungelbuch', 'arielle', 'könig der löwen', 'pippi langstrumpf',
-                'encanto', 'vaiana', 'aladdin', 'disney'
+                'encanto', 'vaiana', 'aladdin', 'disney', 'john williams', 'hans zimmer'
             ],
 
             normalize(str) {
@@ -884,6 +925,12 @@
                 const expLow = String(expectedTitle || '').toLowerCase();
                 const candLow = `${candidateTitle || ''} ${candidateArtist || ''}`.toLowerCase();
                 return this.bannedWords.some(bad => candLow.includes(bad) && !expLow.includes(bad));
+            },
+
+            isLikelyCompilationOrRemaster(trackName, albumName, albumType) {
+                if (albumType === 'compilation') return true;
+                const combined = `${trackName || ''} ${albumName || ''}`.toLowerCase();
+                return this.compilationWords.some(w => combined.includes(w));
             },
 
             isSoundtrackArtist(artist) {
@@ -1067,176 +1114,267 @@
 
         /**
          * ============================================================
-         * 4. SONG-KATALOG (1958–2024) – 166 GEPRÜFTE GENERATIONEN-HITS
+         * 4. ERWEITERTER SONG-KATALOG (245 GEPRÜFTE HITS IN 6 KATEGORIEN)
          * ============================================================
          */
         const SONG_CATALOG = [
-            { title: "Johnny B. Goode", artist: "Chuck Berry", year: 1958, tags: ["evergreen"], query: "Chuck Berry Johnny B Goode" },
-            { title: "Stand by Me", artist: "Ben E. King", year: 1961, tags: ["evergreen"], query: "Ben E King Stand by Me" },
-            { title: "(I Can't Get No) Satisfaction", artist: "The Rolling Stones", year: 1965, tags: ["evergreen"], query: "The Rolling Stones Satisfaction" },
-            { title: "Marmor, Stein und Eisen bricht", artist: "Drafi Deutscher", year: 1965, tags: ["deutsch", "classic"], query: "Drafi Deutscher Marmor Stein und Eisen bricht" },
-            { title: "Probier's mal mit Gemütlichkeit", artist: "Edgar Ott", year: 1967, tags: ["kids", "evergreen"], query: "Probier's mal mit Gemütlichkeit Edgar Ott" },
-            { title: "What a Wonderful World", artist: "Louis Armstrong", year: 1967, tags: ["evergreen"], query: "Louis Armstrong What a Wonderful World" },
+            // --- KLASSIKER, EVERGREENS & FAMILIEN-MIX ---
+            { title: "Johnny B. Goode", artist: "Chuck Berry", year: 1958, tags: ["evergreen", "rock", "film"], query: "Chuck Berry Johnny B Goode" },
+            { title: "Stand by Me", artist: "Ben E. King", year: 1961, tags: ["evergreen", "film"], query: "Ben E King Stand by Me" },
+            { title: "Twist and Shout", artist: "The Beatles", year: 1963, tags: ["evergreen", "rock"], query: "The Beatles Twist and Shout" },
+            { title: "My Girl", artist: "The Temptations", year: 1964, tags: ["evergreen", "film"], query: "The Temptations My Girl" },
+            { title: "(I Can't Get No) Satisfaction", artist: "The Rolling Stones", year: 1965, tags: ["evergreen", "rock"], query: "The Rolling Stones Satisfaction" },
+            { title: "Marmor, Stein und Eisen bricht", artist: "Drafi Deutscher", year: 1965, tags: ["deutsch", "guilty"], query: "Drafi Deutscher Marmor Stein und Eisen bricht" },
+            { title: "I Got You (I Feel Good)", artist: "James Brown", year: 1965, tags: ["evergreen", "kids"], query: "James Brown I Got You I Feel Good" },
+            { title: "California Dreamin'", artist: "The Mamas & The Papas", year: 1965, tags: ["evergreen"], query: "The Mamas and the Papas California Dreamin" },
+            { title: "Probier's mal mit Gemütlichkeit", artist: "Edgar Ott", year: 1967, tags: ["kids", "evergreen", "film", "deutsch"], query: "Probier's mal mit Gemütlichkeit Edgar Ott" },
+            { title: "What a Wonderful World", artist: "Louis Armstrong", year: 1967, tags: ["evergreen", "film"], query: "Louis Armstrong What a Wonderful World" },
             { title: "Respect", artist: "Aretha Franklin", year: 1967, tags: ["evergreen"], query: "Aretha Franklin Respect" },
-            { title: "Hey Jude", artist: "The Beatles", year: 1968, tags: ["evergreen"], query: "The Beatles Hey Jude" },
-            { title: "Hey, Pippi Langstrumpf", artist: "Pippi Langstrumpf", year: 1969, tags: ["kids", "deutsch"], query: "Hey Pippi Langstrumpf" },
+            { title: "Ain't No Mountain High Enough", artist: "Marvin Gaye", year: 1967, tags: ["evergreen", "showdown", "film"], query: "Marvin Gaye Tammi Terrell Ain't No Mountain High Enough" },
+            { title: "Hey Jude", artist: "The Beatles", year: 1968, tags: ["evergreen", "rock"], query: "The Beatles Hey Jude" },
+            { title: "Hey, Pippi Langstrumpf", artist: "Pippi Langstrumpf", year: 1969, tags: ["kids", "deutsch", "film"], query: "Hey Pippi Langstrumpf" },
             { title: "My Way", artist: "Frank Sinatra", year: 1969, tags: ["evergreen"], query: "Frank Sinatra My Way" },
-            { title: "Sweet Caroline", artist: "Neil Diamond", year: 1969, tags: ["evergreen", "showdown"], query: "Neil Diamond Sweet Caroline" },
-            { title: "Bridge Over Troubled Water", artist: "Simon & Garfunkel", year: 1970, tags: ["classic"], query: "Simon Garfunkel Bridge Over Troubled Water" },
+            { title: "Sweet Caroline", artist: "Neil Diamond", year: 1969, tags: ["evergreen", "showdown", "guilty"], query: "Neil Diamond Sweet Caroline" },
+            { title: "Here Comes the Sun", artist: "The Beatles", year: 1969, tags: ["evergreen", "kids", "rock"], query: "The Beatles Here Comes the Sun" },
+            { title: "Bridge Over Troubled Water", artist: "Simon & Garfunkel", year: 1970, tags: ["evergreen"], query: "Simon Garfunkel Bridge Over Troubled Water" },
+            { title: "Let It Be", artist: "The Beatles", year: 1970, tags: ["evergreen", "rock"], query: "The Beatles Let It Be" },
             { title: "Imagine", artist: "John Lennon", year: 1971, tags: ["evergreen"], query: "John Lennon Imagine" },
-            { title: "Take Me Home, Country Roads", artist: "John Denver", year: 1971, tags: ["evergreen", "showdown"], query: "John Denver Take Me Home Country Roads" },
-            { title: "Griechischer Wein", artist: "Udo Jürgens", year: 1974, tags: ["deutsch", "evergreen"], query: "Udo Jürgens Griechischer Wein" },
-            { title: "Waterloo", artist: "ABBA", year: 1974, tags: ["evergreen"], query: "ABBA Waterloo" },
-            { title: "Kung Fu Fighting", artist: "Carl Douglas", year: 1974, tags: ["kids", "evergreen"], query: "Carl Douglas Kung Fu Fighting" },
-            { title: "Über den Wolken", artist: "Reinhard Mey", year: 1974, tags: ["deutsch", "classic"], query: "Reinhard Mey Über den Wolken" },
-            { title: "Bohemian Rhapsody", artist: "Queen", year: 1975, tags: ["evergreen", "showdown"], query: "Queen Bohemian Rhapsody" },
-            { title: "Hotel California", artist: "Eagles", year: 1976, tags: ["evergreen"], query: "Eagles Hotel California" },
-            { title: "Dancing Queen", artist: "ABBA", year: 1976, tags: ["evergreen", "showdown"], query: "ABBA Dancing Queen" },
-            { title: "Die Biene Maja", artist: "Karel Gott", year: 1977, tags: ["kids", "deutsch"], query: "Karel Gott Die Biene Maja" },
-            { title: "Stayin' Alive", artist: "Bee Gees", year: 1977, tags: ["evergreen"], query: "Bee Gees Stayin Alive" },
-            { title: "We Will Rock You", artist: "Queen", year: 1977, tags: ["evergreen", "showdown", "kids"], query: "Queen We Will Rock You" },
-            { title: "I Will Survive", artist: "Gloria Gaynor", year: 1978, tags: ["evergreen"], query: "Gloria Gaynor I Will Survive" },
-            { title: "Y.M.C.A.", artist: "Village People", year: 1978, tags: ["evergreen", "showdown", "kids"], query: "Village People YMCA" },
-            { title: "Don't Stop Me Now", artist: "Queen", year: 1978, tags: ["evergreen", "showdown"], query: "Queen Don't Stop Me Now" },
+            { title: "Take Me Home, Country Roads", artist: "John Denver", year: 1971, tags: ["evergreen", "showdown", "guilty"], query: "John Denver Take Me Home Country Roads" },
+            { title: "Superstition", artist: "Stevie Wonder", year: 1972, tags: ["evergreen"], query: "Stevie Wonder Superstition" },
+            { title: "Griechischer Wein", artist: "Udo Jürgens", year: 1974, tags: ["deutsch", "evergreen", "guilty"], query: "Udo Jürgens Griechischer Wein" },
+            { title: "Waterloo", artist: "ABBA", year: 1974, tags: ["evergreen", "guilty"], query: "ABBA Waterloo" },
+            { title: "Kung Fu Fighting", artist: "Carl Douglas", year: 1974, tags: ["kids", "evergreen", "film", "guilty"], query: "Carl Douglas Kung Fu Fighting" },
+            { title: "Über den Wolken", artist: "Reinhard Mey", year: 1974, tags: ["deutsch", "evergreen"], query: "Reinhard Mey Über den Wolken" },
+            { title: "Bohemian Rhapsody", artist: "Queen", year: 1975, tags: ["evergreen", "showdown", "rock", "film"], query: "Queen Bohemian Rhapsody" },
+            { title: "Mamma Mia", artist: "ABBA", year: 1975, tags: ["evergreen", "showdown", "kids", "film", "guilty"], query: "ABBA Mamma Mia" },
+            { title: "Hotel California", artist: "Eagles", year: 1976, tags: ["evergreen", "rock"], query: "Eagles Hotel California" },
+            { title: "Dancing Queen", artist: "ABBA", year: 1976, tags: ["evergreen", "showdown", "guilty"], query: "ABBA Dancing Queen" },
+            { title: "Die Biene Maja", artist: "Karel Gott", year: 1977, tags: ["kids", "deutsch", "film"], query: "Karel Gott Die Biene Maja" },
+            { title: "Stayin' Alive", artist: "Bee Gees", year: 1977, tags: ["evergreen", "film"], query: "Bee Gees Stayin Alive" },
+            { title: "We Will Rock You", artist: "Queen", year: 1977, tags: ["evergreen", "showdown", "kids", "rock"], query: "Queen We Will Rock You" },
+            { title: "I Will Survive", artist: "Gloria Gaynor", year: 1978, tags: ["evergreen", "guilty"], query: "Gloria Gaynor I Will Survive" },
+            { title: "Y.M.C.A.", artist: "Village People", year: 1978, tags: ["evergreen", "showdown", "kids", "guilty"], query: "Village People YMCA" },
+            { title: "Don't Stop Me Now", artist: "Queen", year: 1978, tags: ["evergreen", "showdown", "rock"], query: "Queen Don't Stop Me Now" },
+            { title: "September", artist: "Earth, Wind & Fire", year: 1978, tags: ["evergreen", "showdown", "kids"], query: "Earth Wind Fire September" },
+            { title: "Highway to Hell", artist: "AC/DC", year: 1979, tags: ["rock", "evergreen"], query: "AC DC Highway to Hell" },
+            { title: "Another One Bites the Dust", artist: "Queen", year: 1980, tags: ["evergreen", "kids", "rock"], query: "Queen Another One Bites the Dust" },
             { title: "Wie schön, dass du geboren bist", artist: "Rolf Zuckowski", year: 1981, tags: ["kids", "deutsch"], query: "Rolf Zuckowski Wie schön dass du geboren bist" },
-            { title: "Skandal im Sperrbezirk", artist: "Spider Murphy Gang", year: 1981, tags: ["deutsch", "classic"], query: "Spider Murphy Gang Skandal im Sperrbezirk" },
-            { title: "Major Tom (Völlig losgelöst)", artist: "Peter Schilling", year: 1982, tags: ["deutsch", "evergreen"], query: "Peter Schilling Major Tom" },
-            { title: "Eye of the Tiger", artist: "Survivor", year: 1982, tags: ["evergreen", "showdown", "kids"], query: "Survivor Eye of the Tiger" },
-            { title: "Africa", artist: "TOTO", year: 1982, tags: ["evergreen", "showdown"], query: "Toto Africa" },
+            { title: "Skandal im Sperrbezirk", artist: "Spider Murphy Gang", year: 1981, tags: ["deutsch", "guilty", "rock"], query: "Spider Murphy Gang Skandal im Sperrbezirk" },
+            { title: "Major Tom (Völlig losgelöst)", artist: "Peter Schilling", year: 1982, tags: ["deutsch", "evergreen", "guilty"], query: "Peter Schilling Major Tom" },
+            { title: "Eye of the Tiger", artist: "Survivor", year: 1982, tags: ["evergreen", "showdown", "kids", "rock", "film"], query: "Survivor Eye of the Tiger" },
+            { title: "Africa", artist: "TOTO", year: 1982, tags: ["evergreen", "showdown", "rock"], query: "Toto Africa" },
             { title: "99 Luftballons", artist: "Nena", year: 1983, tags: ["deutsch", "evergreen", "showdown", "kids"], query: "Nena 99 Luftballons" },
             { title: "Billie Jean", artist: "Michael Jackson", year: 1983, tags: ["evergreen"], query: "Michael Jackson Billie Jean" },
             { title: "Sweet Dreams (Are Made of This)", artist: "Eurythmics", year: 1983, tags: ["evergreen"], query: "Eurythmics Sweet Dreams" },
-            { title: "Ghostbusters", artist: "Ray Parker Jr.", year: 1984, tags: ["kids", "evergreen"], query: "Ray Parker Jr Ghostbusters" },
+            { title: "Girls Just Want to Have Fun", artist: "Cyndi Lauper", year: 1983, tags: ["evergreen", "guilty"], query: "Cyndi Lauper Girls Just Want to Have Fun" },
+            { title: "Ghostbusters", artist: "Ray Parker Jr.", year: 1984, tags: ["kids", "evergreen", "film"], query: "Ray Parker Jr Ghostbusters" },
             { title: "Männer", artist: "Herbert Grönemeyer", year: 1984, tags: ["deutsch"], query: "Herbert Grönemeyer Männer" },
-            { title: "Take On Me", artist: "a-ha", year: 1985, tags: ["evergreen"], query: "a-ha Take On Me" },
-            { title: "The Final Countdown", artist: "Europe", year: 1986, tags: ["kids", "evergreen"], query: "Europe The Final Countdown" },
-            { title: "Livin' on a Prayer", artist: "Bon Jovi", year: 1986, tags: ["evergreen"], query: "Bon Jovi Livin on a Prayer" },
-            { title: "I Wanna Dance with Somebody", artist: "Whitney Houston", year: 1987, tags: ["evergreen", "showdown"], query: "Whitney Houston I Wanna Dance with Somebody" },
-            { title: "Under the Sea", artist: "Samuel E. Wright", year: 1989, tags: ["kids"], query: "Samuel E Wright Under the Sea" },
-            { title: "The Best", artist: "Tina Turner", year: 1989, tags: ["evergreen"], query: "Tina Turner The Best" },
-            { title: "Smells Like Teen Spirit", artist: "Nirvana", year: 1991, tags: ["rock"], query: "Nirvana Smells Like Teen Spirit" },
-            { title: "Rhythm Is a Dancer", artist: "SNAP!", year: 1992, tags: ["dance"], query: "SNAP Rhythm Is a Dancer" },
-            { title: "Schrei nach Liebe", artist: "Die Ärzte", year: 1993, tags: ["deutsch", "rock"], query: "Die Ärzte Schrei nach Liebe" },
-            { title: "Circle of Life", artist: "Elton John", year: 1994, tags: ["kids", "evergreen"], query: "Elton John Circle of Life" },
-            { title: "Hakuna Matata", artist: "Der König der Löwen", year: 1994, tags: ["kids", "evergreen"], query: "Hakuna Matata König der Löwen" },
-            { title: "Cotton Eye Joe", artist: "Rednex", year: 1994, tags: ["kids", "showdown"], query: "Rednex Cotton Eye Joe" },
-            { title: "I Like to Move It", artist: "Reel 2 Real", year: 1994, tags: ["kids", "dance"], query: "Reel 2 Real I Like to Move It" },
-            { title: "You've Got a Friend in Me", artist: "Randy Newman", year: 1995, tags: ["kids", "evergreen"], query: "Randy Newman You've Got a Friend in Me" },
-            { title: "Wonderwall", artist: "Oasis", year: 1995, tags: ["rock", "evergreen"], query: "Oasis Wonderwall" },
-            { title: "Macarena", artist: "Los del Río", year: 1995, tags: ["showdown", "pop", "kids"], query: "Los del Rio Macarena" },
-            { title: "Wannabe", artist: "Spice Girls", year: 1996, tags: ["pop"], query: "Spice Girls Wannabe" },
-            { title: "Barbie Girl", artist: "Aqua", year: 1997, tags: ["kids", "pop"], query: "Aqua Barbie Girl" },
-            { title: "Angels", artist: "Robbie Williams", year: 1997, tags: ["pop", "evergreen"], query: "Robbie Williams Angels" },
-            { title: "...Baby One More Time", artist: "Britney Spears", year: 1998, tags: ["pop"], query: "Britney Spears Baby One More Time" },
-            { title: "Mambo No. 5", artist: "Lou Bega", year: 1999, tags: ["kids", "pop"], query: "Lou Bega Mambo No 5" },
-            { title: "I Want It That Way", artist: "Backstreet Boys", year: 1999, tags: ["pop", "evergreen"], query: "Backstreet Boys I Want It That Way" },
-            { title: "MfG", artist: "Die Fantastischen Vier", year: 1999, tags: ["deutsch"], query: "Die Fantastischen Vier MfG" },
-            { title: "All Star", artist: "Smash Mouth", year: 1999, tags: ["kids", "showdown"], query: "Smash Mouth All Star" },
-            { title: "Who Let the Dogs Out", artist: "Baha Men", year: 2000, tags: ["kids", "pop"], query: "Baha Men Who Let the Dogs Out" },
-            { title: "Lose Yourself", artist: "Eminem", year: 2002, tags: ["hiphop", "evergreen"], query: "Eminem Lose Yourself" },
-            { title: "Dragostea Din Tei", artist: "O-Zone", year: 2003, tags: ["kids", "pop"], query: "O-Zone Dragostea Din Tei" },
-            { title: "Mr. Brightside", artist: "The Killers", year: 2003, tags: ["rock"], query: "The Killers Mr Brightside" },
-            { title: "Seven Nation Army", artist: "The White Stripes", year: 2003, tags: ["rock", "evergreen"], query: "The White Stripes Seven Nation Army" },
-            { title: "Schnappi, das kleine Krokodil", artist: "Schnappi", year: 2004, tags: ["kids", "deutsch"], query: "Schnappi das kleine Krokodil" },
-            { title: "Axel F", artist: "Crazy Frog", year: 2005, tags: ["kids", "dance"], query: "Crazy Frog Axel F" },
-            { title: "Crazy", artist: "Gnarls Barkley", year: 2006, tags: ["pop"], query: "Gnarls Barkley Crazy" },
-            { title: "Das rote Pferd", artist: "Markus Becker", year: 2007, tags: ["kids", "deutsch"], query: "Markus Becker Das rote Pferd" },
-            { title: "Viva La Vida", artist: "Coldplay", year: 2008, tags: ["pop", "evergreen"], query: "Coldplay Viva La Vida" },
-            { title: "Poker Face", artist: "Lady Gaga", year: 2008, tags: ["pop"], query: "Lady Gaga Poker Face" },
-            { title: "I Gotta Feeling", artist: "Black Eyed Peas", year: 2009, tags: ["pop", "showdown"], query: "Black Eyed Peas I Gotta Feeling" },
-            { title: "Waka Waka (This Time for Africa)", artist: "Shakira", year: 2010, tags: ["kids", "pop", "showdown"], query: "Shakira Waka Waka" },
-            { title: "Rolling in the Deep", artist: "Adele", year: 2010, tags: ["pop"], query: "Adele Rolling in the Deep" },
-            { title: "Party Rock Anthem", artist: "LMFAO", year: 2011, tags: ["kids", "dance"], query: "LMFAO Party Rock Anthem" },
-            { title: "Somebody That I Used to Know", artist: "Gotye", year: 2011, tags: ["pop"], query: "Gotye Somebody That I Used to Know" },
-            { title: "Tage wie diese", artist: "Die Toten Hosen", year: 2012, tags: ["deutsch", "evergreen"], query: "Die Toten Hosen Tage wie diese" },
-            { title: "Einmal um die Welt", artist: "CRO", year: 2012, tags: ["deutsch", "pop"], query: "CRO Einmal um die Welt" },
-            { title: "Gangnam Style", artist: "PSY", year: 2012, tags: ["kids", "showdown"], query: "PSY Gangnam Style" },
-            { title: "Let It Go", artist: "Idina Menzel", year: 2013, tags: ["kids", "showdown"], query: "Idina Menzel Let It Go" },
-            { title: "Happy", artist: "Pharrell Williams", year: 2013, tags: ["kids", "pop"], query: "Pharrell Williams Happy" },
-            { title: "Roar", artist: "Katy Perry", year: 2013, tags: ["kids", "pop"], query: "Katy Perry Roar" },
-            { title: "Wake Me Up", artist: "Avicii", year: 2013, tags: ["pop", "dance"], query: "Avicii Wake Me Up" },
-            { title: "Atemlos durch die Nacht", artist: "Helene Fischer", year: 2013, tags: ["deutsch", "showdown"], query: "Helene Fischer Atemlos durch die Nacht" },
-            { title: "Shake It Off", artist: "Taylor Swift", year: 2014, tags: ["kids", "pop"], query: "Taylor Swift Shake It Off" },
-            { title: "Uptown Funk", artist: "Mark Ronson", year: 2014, tags: ["kids", "pop", "showdown"], query: "Mark Ronson Bruno Mars Uptown Funk" },
-            { title: "Auf uns", artist: "Andreas Bourani", year: 2014, tags: ["deutsch", "pop"], query: "Andreas Bourani Auf uns" },
-            { title: "Astronaut", artist: "Sido", year: 2015, tags: ["kids", "deutsch"], query: "Sido Andreas Bourani Astronaut" },
-            { title: "How Far I'll Go", artist: "Auli'i Cravalho", year: 2016, tags: ["kids"], query: "Auli'i Cravalho How Far I'll Go" },
-            { title: "CAN'T STOP THE FEELING!", artist: "Justin Timberlake", year: 2016, tags: ["kids", "pop"], query: "Justin Timberlake Can't Stop the Feeling" },
-            { title: "Chöre", artist: "Mark Forster", year: 2016, tags: ["kids", "deutsch"], query: "Mark Forster Chöre" },
-            { title: "Try Everything", artist: "Shakira", year: 2016, tags: ["kids"], query: "Shakira Try Everything" },
-            { title: "Shape of You", artist: "Ed Sheeran", year: 2017, tags: ["pop"], query: "Ed Sheeran Shape of You" },
-            { title: "Despacito", artist: "Luis Fonsi", year: 2017, tags: ["pop"], query: "Luis Fonsi Despacito" },
-            { title: "Dance Monkey", artist: "Tones And I", year: 2019, tags: ["kids", "pop"], query: "Tones And I Dance Monkey" },
-            { title: "Blinding Lights", artist: "The Weeknd", year: 2019, tags: ["pop", "showdown"], query: "The Weeknd Blinding Lights" },
-            { title: "bad guy", artist: "Billie Eilish", year: 2019, tags: ["pop"], query: "Billie Eilish bad guy" },
-            { title: "Roller", artist: "Apache 207", year: 2019, tags: ["deutsch", "pop"], query: "Apache 207 Roller" },
-            { title: "Watermelon Sugar", artist: "Harry Styles", year: 2019, tags: ["pop"], query: "Harry Styles Watermelon Sugar" },
-            { title: "Levitating", artist: "Dua Lipa", year: 2020, tags: ["pop"], query: "Dua Lipa Levitating" },
-            { title: "We Don't Talk About Bruno", artist: "Carolina Gaitán", year: 2021, tags: ["kids"], query: "We Don't Talk About Bruno Encanto" },
-            { title: "As It Was", artist: "Harry Styles", year: 2022, tags: ["pop"], query: "Harry Styles As It Was" },
-            { title: "Anti-Hero", artist: "Taylor Swift", year: 2022, tags: ["pop"], query: "Taylor Swift Anti-Hero" },
-            { title: "Flowers", artist: "Miley Cyrus", year: 2023, tags: ["kids", "pop"], query: "Miley Cyrus Flowers" },
-            { title: "Komet", artist: "Udo Lindenberg", year: 2023, tags: ["kids", "deutsch", "showdown"], query: "Udo Lindenberg Apache 207 Komet" },
-            { title: "Espresso", artist: "Sabrina Carpenter", year: 2024, tags: ["pop"], query: "Sabrina Carpenter Espresso" },
-            { title: "APT.", artist: "ROSÉ", year: 2024, tags: ["kids", "pop"], query: "ROSE Bruno Mars APT" },
-            { title: "Twist and Shout", artist: "The Beatles", year: 1963, tags: ["evergreen"], query: "The Beatles Twist and Shout" },
-            { title: "My Girl", artist: "The Temptations", year: 1964, tags: ["evergreen"], query: "The Temptations My Girl" },
-            { title: "I Got You (I Feel Good)", artist: "James Brown", year: 1965, tags: ["evergreen", "kids"], query: "James Brown I Got You I Feel Good" },
-            { title: "California Dreamin'", artist: "The Mamas & The Papas", year: 1965, tags: ["evergreen"], query: "The Mamas and the Papas California Dreamin" },
-            { title: "Ain't No Mountain High Enough", artist: "Marvin Gaye", year: 1967, tags: ["evergreen", "showdown"], query: "Marvin Gaye Tammi Terrell Ain't No Mountain High Enough" },
-            { title: "Here Comes the Sun", artist: "The Beatles", year: 1969, tags: ["evergreen", "kids"], query: "The Beatles Here Comes the Sun" },
-            { title: "Let It Be", artist: "The Beatles", year: 1970, tags: ["evergreen"], query: "The Beatles Let It Be" },
-            { title: "Superstition", artist: "Stevie Wonder", year: 1972, tags: ["evergreen"], query: "Stevie Wonder Superstition" },
-            { title: "Mamma Mia", artist: "ABBA", year: 1975, tags: ["evergreen", "showdown", "kids"], query: "ABBA Mamma Mia" },
-            { title: "September", artist: "Earth, Wind & Fire", year: 1978, tags: ["evergreen", "showdown", "kids"], query: "Earth Wind Fire September" },
-            { title: "Highway to Hell", artist: "AC/DC", year: 1979, tags: ["rock", "evergreen"], query: "AC DC Highway to Hell" },
-            { title: "Another One Bites the Dust", artist: "Queen", year: 1980, tags: ["evergreen", "kids"], query: "Queen Another One Bites the Dust" },
-            { title: "Girls Just Want to Have Fun", artist: "Cyndi Lauper", year: 1983, tags: ["evergreen", "pop"], query: "Cyndi Lauper Girls Just Want to Have Fun" },
-            { title: "Wake Me Up Before You Go-Go", artist: "Wham!", year: 1984, tags: ["evergreen", "pop", "kids"], query: "Wham Wake Me Up Before You Go-Go" },
+            { title: "Wake Me Up Before You Go-Go", artist: "Wham!", year: 1984, tags: ["evergreen", "kids", "guilty"], query: "Wham Wake Me Up Before You Go-Go" },
             { title: "Summer of '69", artist: "Bryan Adams", year: 1984, tags: ["evergreen", "rock", "showdown"], query: "Bryan Adams Summer of 69" },
-            { title: "Walking on Sunshine", artist: "Katrina & The Waves", year: 1985, tags: ["evergreen", "kids"], query: "Katrina and the Waves Walking on Sunshine" },
-            { title: "Rock Me Amadeus", artist: "Falco", year: 1985, tags: ["deutsch", "evergreen"], query: "Falco Rock Me Amadeus" },
-            { title: "Never Gonna Give You Up", artist: "Rick Astley", year: 1987, tags: ["evergreen", "kids", "showdown"], query: "Rick Astley Never Gonna Give You Up" },
+            { title: "Take On Me", artist: "a-ha", year: 1985, tags: ["evergreen"], query: "a-ha Take On Me" },
+            { title: "Walking on Sunshine", artist: "Katrina & The Waves", year: 1985, tags: ["evergreen", "kids", "guilty"], query: "Katrina and the Waves Walking on Sunshine" },
+            { title: "Rock Me Amadeus", artist: "Falco", year: 1985, tags: ["deutsch", "evergreen", "guilty"], query: "Falco Rock Me Amadeus" },
+            { title: "The Final Countdown", artist: "Europe", year: 1986, tags: ["kids", "evergreen", "rock", "guilty"], query: "Europe The Final Countdown" },
+            { title: "Livin' on a Prayer", artist: "Bon Jovi", year: 1986, tags: ["evergreen", "rock"], query: "Bon Jovi Livin on a Prayer" },
+            { title: "I Wanna Dance with Somebody", artist: "Whitney Houston", year: 1987, tags: ["evergreen", "showdown", "guilty"], query: "Whitney Houston I Wanna Dance with Somebody" },
+            { title: "Never Gonna Give You Up", artist: "Rick Astley", year: 1987, tags: ["evergreen", "kids", "showdown", "guilty"], query: "Rick Astley Never Gonna Give You Up" },
             { title: "Sweet Child O' Mine", artist: "Guns N' Roses", year: 1987, tags: ["rock", "evergreen"], query: "Guns N Roses Sweet Child O Mine" },
             { title: "Don't Worry, Be Happy", artist: "Bobby McFerrin", year: 1988, tags: ["evergreen", "kids"], query: "Bobby McFerrin Don't Worry Be Happy" },
-            { title: "Verdammt, ich lieb' dich", artist: "Matthias Reim", year: 1990, tags: ["deutsch", "evergreen"], query: "Matthias Reim Verdammt ich lieb dich" },
-            { title: "Wind of Change", artist: "Scorpions", year: 1990, tags: ["deutsch", "evergreen"], query: "Scorpions Wind of Change" },
-            { title: "I Will Always Love You", artist: "Whitney Houston", year: 1992, tags: ["evergreen", "pop"], query: "Whitney Houston I Will Always Love You" },
-            { title: "What Is Love", artist: "Haddaway", year: 1993, tags: ["dance", "evergreen"], query: "Haddaway What Is Love" },
+            { title: "Under the Sea", artist: "Samuel E. Wright", year: 1989, tags: ["kids", "film"], query: "Samuel E Wright Under the Sea" },
+            { title: "The Best", artist: "Tina Turner", year: 1989, tags: ["evergreen", "rock"], query: "Tina Turner The Best" },
+            { title: "Verdammt, ich lieb' dich", artist: "Matthias Reim", year: 1990, tags: ["deutsch", "evergreen", "guilty"], query: "Matthias Reim Verdammt ich lieb dich" },
+            { title: "Wind of Change", artist: "Scorpions", year: 1990, tags: ["deutsch", "evergreen", "rock"], query: "Scorpions Wind of Change" },
+            { title: "Smells Like Teen Spirit", artist: "Nirvana", year: 1991, tags: ["rock", "evergreen"], query: "Nirvana Smells Like Teen Spirit" },
+            { title: "Rhythm Is a Dancer", artist: "SNAP!", year: 1992, tags: ["guilty"], query: "SNAP Rhythm Is a Dancer" },
+            { title: "I Will Always Love You", artist: "Whitney Houston", year: 1992, tags: ["evergreen", "film"], query: "Whitney Houston I Will Always Love You" },
+            { title: "Schrei nach Liebe", artist: "Die Ärzte", year: 1993, tags: ["deutsch", "rock"], query: "Die Ärzte Schrei nach Liebe" },
+            { title: "What Is Love", artist: "Haddaway", year: 1993, tags: ["guilty", "evergreen"], query: "Haddaway What Is Love" },
+            { title: "Circle of Life", artist: "Elton John", year: 1994, tags: ["kids", "evergreen", "film"], query: "Elton John Circle of Life" },
+            { title: "Hakuna Matata", artist: "Der König der Löwen", year: 1994, tags: ["kids", "evergreen", "film", "deutsch"], query: "Hakuna Matata König der Löwen" },
+            { title: "Cotton Eye Joe", artist: "Rednex", year: 1994, tags: ["kids", "showdown", "guilty"], query: "Rednex Cotton Eye Joe" },
+            { title: "I Like to Move It", artist: "Reel 2 Real", year: 1994, tags: ["kids", "guilty", "film"], query: "Reel 2 Real I Like to Move It" },
             { title: "Zombie", artist: "The Cranberries", year: 1994, tags: ["rock", "evergreen"], query: "The Cranberries Zombie" },
-            { title: "Scatman (ski-ba-bop-ba-dop-bop)", artist: "Scatman John", year: 1994, tags: ["kids", "dance"], query: "Scatman John Scatman" },
-            { title: "Gangsta's Paradise", artist: "Coolio", year: 1995, tags: ["hiphop", "evergreen"], query: "Coolio Gangsta's Paradise" },
-            { title: "Lemon Tree", artist: "Fools Garden", year: 1995, tags: ["deutsch", "pop", "kids"], query: "Fools Garden Lemon Tree" },
-            { title: "Blue (Da Ba Dee)", artist: "Eiffel 65", year: 1998, tags: ["kids", "dance"], query: "Eiffel 65 Blue Da Ba Dee" },
-            { title: "Believe", artist: "Cher", year: 1998, tags: ["pop", "evergreen"], query: "Cher Believe" },
-            { title: "Livin' la Vida Loca", artist: "Ricky Martin", year: 1999, tags: ["pop", "kids"], query: "Ricky Martin Livin la Vida Loca" },
+            { title: "Scatman (ski-ba-bop-ba-dop-bop)", artist: "Scatman John", year: 1994, tags: ["kids", "guilty"], query: "Scatman John Scatman" },
+            { title: "You've Got a Friend in Me", artist: "Randy Newman", year: 1995, tags: ["kids", "evergreen", "film"], query: "Randy Newman You've Got a Friend in Me" },
+            { title: "Wonderwall", artist: "Oasis", year: 1995, tags: ["rock", "evergreen"], query: "Oasis Wonderwall" },
+            { title: "Macarena", artist: "Los del Río", year: 1995, tags: ["showdown", "kids", "guilty"], query: "Los del Rio Macarena" },
+            { title: "Gangsta's Paradise", artist: "Coolio", year: 1995, tags: ["hiphop", "evergreen", "film"], query: "Coolio Gangsta's Paradise" },
+            { title: "Lemon Tree", artist: "Fools Garden", year: 1995, tags: ["deutsch", "kids", "guilty"], query: "Fools Garden Lemon Tree" },
+            { title: "Wannabe", artist: "Spice Girls", year: 1996, tags: ["guilty", "pop"], query: "Spice Girls Wannabe" },
+            { title: "Barbie Girl", artist: "Aqua", year: 1997, tags: ["kids", "guilty"], query: "Aqua Barbie Girl" },
+            { title: "Angels", artist: "Robbie Williams", year: 1997, tags: ["pop", "evergreen"], query: "Robbie Williams Angels" },
+            { title: "...Baby One More Time", artist: "Britney Spears", year: 1998, tags: ["pop", "guilty"], query: "Britney Spears Baby One More Time" },
+            { title: "Blue (Da Ba Dee)", artist: "Eiffel 65", year: 1998, tags: ["kids", "guilty"], query: "Eiffel 65 Blue Da Ba Dee" },
+            { title: "Believe", artist: "Cher", year: 1998, tags: ["pop", "evergreen", "guilty"], query: "Cher Believe" },
+            { title: "Mambo No. 5", artist: "Lou Bega", year: 1999, tags: ["kids", "guilty"], query: "Lou Bega Mambo No 5" },
+            { title: "I Want It That Way", artist: "Backstreet Boys", year: 1999, tags: ["pop", "evergreen", "guilty"], query: "Backstreet Boys I Want It That Way" },
+            { title: "MfG", artist: "Die Fantastischen Vier", year: 1999, tags: ["deutsch", "hiphop"], query: "Die Fantastischen Vier MfG" },
+            { title: "All Star", artist: "Smash Mouth", year: 1999, tags: ["kids", "showdown", "film", "guilty"], query: "Smash Mouth All Star" },
+            { title: "Livin' la Vida Loca", artist: "Ricky Martin", year: 1999, tags: ["pop", "kids", "guilty"], query: "Ricky Martin Livin la Vida Loca" },
+            { title: "Who Let the Dogs Out", artist: "Baha Men", year: 2000, tags: ["kids", "guilty"], query: "Baha Men Who Let the Dogs Out" },
             { title: "It's My Life", artist: "Bon Jovi", year: 2000, tags: ["rock", "evergreen"], query: "Bon Jovi It's My Life" },
             { title: "In the End", artist: "Linkin Park", year: 2000, tags: ["rock", "evergreen"], query: "Linkin Park In the End" },
             { title: "Whenever, Wherever", artist: "Shakira", year: 2001, tags: ["pop", "kids"], query: "Shakira Whenever Wherever" },
-            { title: "Hey Ya!", artist: "Outkast", year: 2003, tags: ["pop", "evergreen", "kids"], query: "Outkast Hey Ya" },
-            { title: "Toxic", artist: "Britney Spears", year: 2003, tags: ["pop"], query: "Britney Spears Toxic" },
+            { title: "Lose Yourself", artist: "Eminem", year: 2002, tags: ["hiphop", "evergreen", "film"], query: "Eminem Lose Yourself" },
+            { title: "Dragostea Din Tei", artist: "O-Zone", year: 2003, tags: ["kids", "guilty"], query: "O-Zone Dragostea Din Tei" },
+            { title: "Mr. Brightside", artist: "The Killers", year: 2003, tags: ["rock"], query: "The Killers Mr Brightside" },
+            { title: "Seven Nation Army", artist: "The White Stripes", year: 2003, tags: ["rock", "evergreen"], query: "The White Stripes Seven Nation Army" },
+            { title: "Hey Ya!", artist: "Outkast", year: 2003, tags: ["pop", "evergreen", "kids", "hiphop"], query: "Outkast Hey Ya" },
+            { title: "Toxic", artist: "Britney Spears", year: 2003, tags: ["pop", "guilty"], query: "Britney Spears Toxic" },
+            { title: "Schnappi, das kleine Krokodil", artist: "Schnappi", year: 2004, tags: ["kids", "deutsch", "guilty"], query: "Schnappi das kleine Krokodil" },
+            { title: "Axel F", artist: "Crazy Frog", year: 2005, tags: ["kids", "guilty"], query: "Crazy Frog Axel F" },
+            { title: "Crazy", artist: "Gnarls Barkley", year: 2006, tags: ["pop"], query: "Gnarls Barkley Crazy" },
             { title: "Hips Don't Lie", artist: "Shakira", year: 2006, tags: ["pop", "showdown"], query: "Shakira Hips Don't Lie" },
+            { title: "Das rote Pferd", artist: "Markus Becker", year: 2007, tags: ["kids", "deutsch", "guilty"], query: "Markus Becker Das rote Pferd" },
             { title: "Umbrella", artist: "Rihanna", year: 2007, tags: ["pop", "evergreen"], query: "Rihanna Umbrella" },
-            { title: "I Kissed a Girl", artist: "Katy Perry", year: 2008, tags: ["pop"], query: "Katy Perry I Kissed a Girl" },
-            { title: "Haus am See", artist: "Peter Fox", year: 2008, tags: ["deutsch", "evergreen", "kids"], query: "Peter Fox Haus am See" },
+            { title: "Viva La Vida", artist: "Coldplay", year: 2008, tags: ["pop", "evergreen", "rock"], query: "Coldplay Viva La Vida" },
+            { title: "Poker Face", artist: "Lady Gaga", year: 2008, tags: ["pop", "guilty"], query: "Lady Gaga Poker Face" },
+            { title: "I Kissed a Girl", artist: "Katy Perry", year: 2008, tags: ["pop", "guilty"], query: "Katy Perry I Kissed a Girl" },
+            { title: "Haus am See", artist: "Peter Fox", year: 2008, tags: ["deutsch", "evergreen", "kids", "hiphop"], query: "Peter Fox Haus am See" },
+            { title: "I Gotta Feeling", artist: "Black Eyed Peas", year: 2009, tags: ["pop", "showdown", "guilty"], query: "Black Eyed Peas I Gotta Feeling" },
+            { title: "Waka Waka (This Time for Africa)", artist: "Shakira", year: 2010, tags: ["kids", "pop", "showdown"], query: "Shakira Waka Waka" },
+            { title: "Rolling in the Deep", artist: "Adele", year: 2010, tags: ["pop"], query: "Adele Rolling in the Deep" },
             { title: "Firework", artist: "Katy Perry", year: 2010, tags: ["kids", "pop"], query: "Katy Perry Firework" },
-            { title: "Call Me Maybe", artist: "Carly Rae Jepsen", year: 2011, tags: ["kids", "pop"], query: "Carly Rae Jepsen Call Me Maybe" },
+            { title: "Party Rock Anthem", artist: "LMFAO", year: 2011, tags: ["kids", "guilty"], query: "LMFAO Party Rock Anthem" },
+            { title: "Somebody That I Used to Know", artist: "Gotye", year: 2011, tags: ["pop"], query: "Gotye Somebody That I Used to Know" },
+            { title: "Call Me Maybe", artist: "Carly Rae Jepsen", year: 2011, tags: ["kids", "pop", "guilty"], query: "Carly Rae Jepsen Call Me Maybe" },
+            { title: "Tage wie diese", artist: "Die Toten Hosen", year: 2012, tags: ["deutsch", "evergreen", "rock"], query: "Die Toten Hosen Tage wie diese" },
+            { title: "Einmal um die Welt", artist: "CRO", year: 2012, tags: ["deutsch", "pop", "hiphop"], query: "CRO Einmal um die Welt" },
+            { title: "Gangnam Style", artist: "PSY", year: 2012, tags: ["kids", "showdown", "guilty"], query: "PSY Gangnam Style" },
+            { title: "Let It Go", artist: "Idina Menzel", year: 2013, tags: ["kids", "showdown", "film"], query: "Idina Menzel Let It Go" },
+            { title: "Happy", artist: "Pharrell Williams", year: 2013, tags: ["kids", "pop", "film"], query: "Pharrell Williams Happy" },
+            { title: "Roar", artist: "Katy Perry", year: 2013, tags: ["kids", "pop"], query: "Katy Perry Roar" },
+            { title: "Wake Me Up", artist: "Avicii", year: 2013, tags: ["pop"], query: "Avicii Wake Me Up" },
+            { title: "Atemlos durch die Nacht", artist: "Helene Fischer", year: 2013, tags: ["deutsch", "showdown", "guilty"], query: "Helene Fischer Atemlos durch die Nacht" },
             { title: "Counting Stars", artist: "OneRepublic", year: 2013, tags: ["pop", "kids"], query: "OneRepublic Counting Stars" },
-            { title: "Timber", artist: "Pitbull", year: 2013, tags: ["pop", "kids"], query: "Pitbull Kesha Timber" },
+            { title: "Timber", artist: "Pitbull", year: 2013, tags: ["pop", "kids", "guilty"], query: "Pitbull Kesha Timber" },
+            { title: "Shake It Off", artist: "Taylor Swift", year: 2014, tags: ["kids", "pop"], query: "Taylor Swift Shake It Off" },
+            { title: "Uptown Funk", artist: "Mark Ronson", year: 2014, tags: ["kids", "pop", "showdown"], query: "Mark Ronson Bruno Mars Uptown Funk" },
+            { title: "Auf uns", artist: "Andreas Bourani", year: 2014, tags: ["deutsch", "pop"], query: "Andreas Bourani Auf uns" },
             { title: "Blank Space", artist: "Taylor Swift", year: 2014, tags: ["pop", "kids"], query: "Taylor Swift Blank Space" },
             { title: "Cheerleader", artist: "OMI", year: 2014, tags: ["pop", "kids"], query: "OMI Cheerleader Felix Jaehn" },
+            { title: "Astronaut", artist: "Sido", year: 2015, tags: ["kids", "deutsch", "hiphop"], query: "Sido Andreas Bourani Astronaut" },
+            { title: "How Far I'll Go", artist: "Auli'i Cravalho", year: 2016, tags: ["kids", "film"], query: "Auli'i Cravalho How Far I'll Go" },
+            { title: "CAN'T STOP THE FEELING!", artist: "Justin Timberlake", year: 2016, tags: ["kids", "pop", "film"], query: "Justin Timberlake Can't Stop the Feeling" },
+            { title: "Chöre", artist: "Mark Forster", year: 2016, tags: ["kids", "deutsch"], query: "Mark Forster Chöre" },
+            { title: "Try Everything", artist: "Shakira", year: 2016, tags: ["kids", "film"], query: "Shakira Try Everything" },
             { title: "80 Millionen", artist: "Max Giesinger", year: 2016, tags: ["deutsch", "pop", "kids"], query: "Max Giesinger 80 Millionen" },
+            { title: "Shape of You", artist: "Ed Sheeran", year: 2017, tags: ["pop"], query: "Ed Sheeran Shape of You" },
+            { title: "Despacito", artist: "Luis Fonsi", year: 2017, tags: ["pop", "guilty"], query: "Luis Fonsi Despacito" },
             { title: "Believer", artist: "Imagine Dragons", year: 2017, tags: ["kids", "rock", "pop"], query: "Imagine Dragons Believer" },
             { title: "Thunder", artist: "Imagine Dragons", year: 2017, tags: ["kids", "pop"], query: "Imagine Dragons Thunder" },
-            { title: "Old Town Road", artist: "Lil Nas X", year: 2019, tags: ["kids", "pop"], query: "Lil Nas X Old Town Road" },
+            { title: "Dance Monkey", artist: "Tones And I", year: 2019, tags: ["kids", "pop", "guilty"], query: "Tones And I Dance Monkey" },
+            { title: "Blinding Lights", artist: "The Weeknd", year: 2019, tags: ["pop", "showdown"], query: "The Weeknd Blinding Lights" },
+            { title: "bad guy", artist: "Billie Eilish", year: 2019, tags: ["pop"], query: "Billie Eilish bad guy" },
+            { title: "Roller", artist: "Apache 207", year: 2019, tags: ["deutsch", "pop", "hiphop"], query: "Apache 207 Roller" },
+            { title: "Watermelon Sugar", artist: "Harry Styles", year: 2019, tags: ["pop"], query: "Harry Styles Watermelon Sugar" },
+            { title: "Old Town Road", artist: "Lil Nas X", year: 2019, tags: ["kids", "pop", "hiphop"], query: "Lil Nas X Old Town Road" },
             { title: "Jerusalema", artist: "Master KG", year: 2019, tags: ["kids", "pop", "showdown"], query: "Master KG Jerusalema" },
-            { title: "Wellerman", artist: "Nathan Evans", year: 2021, tags: ["kids", "pop", "showdown"], query: "Nathan Evans Wellerman" },
-            { title: "Heat Waves", artist: "Glass Animals", year: 2020, tags: ["pop", "kids"], query: "Glass Animals Heat Waves" },
-            { title: "Unholy", artist: "Sam Smith", year: 2022, tags: ["pop"], query: "Sam Smith Kim Petras Unholy" },
             { title: "Cruel Summer", artist: "Taylor Swift", year: 2019, tags: ["kids", "pop"], query: "Taylor Swift Cruel Summer" },
-            { title: "Beautiful Things", artist: "Benson Boone", year: 2024, tags: ["pop", "kids"], query: "Benson Boone Beautiful Things" },
+            { title: "Levitating", artist: "Dua Lipa", year: 2020, tags: ["pop"], query: "Dua Lipa Levitating" },
+            { title: "Heat Waves", artist: "Glass Animals", year: 2020, tags: ["pop", "kids"], query: "Glass Animals Heat Waves" },
+            { title: "We Don't Talk About Bruno", artist: "Carolina Gaitán", year: 2021, tags: ["kids", "film"], query: "We Don't Talk About Bruno Encanto" },
+            { title: "Wellerman", artist: "Nathan Evans", year: 2021, tags: ["kids", "pop", "showdown"], query: "Nathan Evans Wellerman" },
+            { title: "As It Was", artist: "Harry Styles", year: 2022, tags: ["pop"], query: "Harry Styles As It Was" },
+            { title: "Anti-Hero", artist: "Taylor Swift", year: 2022, tags: ["pop"], query: "Taylor Swift Anti-Hero" },
+            { title: "Unholy", artist: "Sam Smith", year: 2022, tags: ["pop"], query: "Sam Smith Kim Petras Unholy" },
+            { title: "Flowers", artist: "Miley Cyrus", year: 2023, tags: ["kids", "pop"], query: "Miley Cyrus Flowers" },
+            { title: "Komet", artist: "Udo Lindenberg", year: 2023, tags: ["kids", "deutsch", "showdown", "hiphop"], query: "Udo Lindenberg Apache 207 Komet" },
+            { title: "Espresso", artist: "Sabrina Carpenter", year: 2024, tags: ["pop"], query: "Sabrina Carpenter Espresso" },
+            { title: "APT.", artist: "ROSÉ", year: 2024, tags: ["kids", "pop"], query: "ROSE Bruno Mars APT" },
+            { title: "Beautiful Things", artist: "Benson Boone", year: 2024, tags: ["pop", "kids", "rock"], query: "Benson Boone Beautiful Things" },
             { title: "Die With A Smile", artist: "Lady Gaga", year: 2024, tags: ["pop", "showdown"], query: "Lady Gaga Bruno Mars Die With A Smile" },
-            { title: "Wackelkontakt", artist: "Oimara", year: 2024, tags: ["kids", "deutsch", "showdown"], query: "Oimara Wackelkontakt" }
+            { title: "Wackelkontakt", artist: "Oimara", year: 2024, tags: ["kids", "deutsch", "showdown", "guilty"], query: "Oimara Wackelkontakt" },
+
+            // --- PAKET 1: TRASH & GUILTY PLEASURES ---
+            { title: "You're My Heart, You're My Soul", artist: "Modern Talking", year: 1984, tags: ["guilty", "deutsch"], query: "Modern Talking You're My Heart You're My Soul" },
+            { title: "Cheri Cheri Lady", artist: "Modern Talking", year: 1985, tags: ["guilty", "deutsch"], query: "Modern Talking Cheri Cheri Lady" },
+            { title: "Live Is Life", artist: "Opus", year: 1984, tags: ["guilty", "evergreen", "showdown"], query: "Opus Live Is Life" },
+            { title: "Sternenhimmel", artist: "Hubert Kah", year: 1982, tags: ["guilty", "deutsch"], query: "Hubert Kah Sternenhimmel" },
+            { title: "Herz an Herz", artist: "Blümchen", year: 1995, tags: ["guilty", "deutsch"], query: "Blümchen Herz an Herz" },
+            { title: "Boomerang", artist: "Blümchen", year: 1996, tags: ["guilty", "deutsch"], query: "Blümchen Boomerang" },
+            { title: "Hyper Hyper", artist: "Scooter", year: 1994, tags: ["guilty", "deutsch"], query: "Scooter Hyper Hyper" },
+            { title: "How Much Is the Fish?", artist: "Scooter", year: 1998, tags: ["guilty", "deutsch", "kids"], query: "Scooter How Much Is the Fish" },
+            { title: "We Like to Party!", artist: "Vengaboys", year: 1998, tags: ["guilty", "kids"], query: "Vengaboys We Like to Party" },
+            { title: "Boom, Boom, Boom, Boom!!", artist: "Vengaboys", year: 1998, tags: ["guilty"], query: "Vengaboys Boom Boom Boom Boom" },
+            { title: "Coco Jamboo", artist: "Mr. President", year: 1996, tags: ["guilty", "deutsch"], query: "Mr President Coco Jamboo" },
+            { title: "Sing Hallelujah!", artist: "Dr. Alban", year: 1993, tags: ["guilty"], query: "Dr Alban Sing Hallelujah" },
+            { title: "No Limit", artist: "2 Unlimited", year: 1993, tags: ["guilty"], query: "2 Unlimited No Limit" },
+            { title: "Mr. Vain", artist: "Culture Beat", year: 1993, tags: ["guilty"], query: "Culture Beat Mr Vain" },
+            { title: "Freed from Desire", artist: "Gala", year: 1996, tags: ["guilty", "showdown"], query: "Gala Freed from Desire" },
+            { title: "The Ketchup Song (Aserejé)", artist: "Las Ketchup", year: 2002, tags: ["guilty", "kids"], query: "Las Ketchup Asereje" },
+            { title: "Anton aus Tirol", artist: "DJ Ötzi", year: 1999, tags: ["guilty", "deutsch"], query: "DJ Ötzi Anton aus Tirol" },
+            { title: "Ein Stern (der deinen Namen trägt)", artist: "DJ Ötzi", year: 2007, tags: ["guilty", "deutsch"], query: "DJ Ötzi Nik P Ein Stern" },
+            { title: "Wahnsinn", artist: "Wolfgang Petry", year: 1983, tags: ["guilty", "deutsch"], query: "Wolfgang Petry Wahnsinn" },
+            { title: "Cordula Grün", artist: "Josh.", year: 2018, tags: ["guilty", "deutsch", "kids"], query: "Josh Cordula Grün" },
+            { title: "Layla", artist: "DJ Robin", year: 2022, tags: ["guilty", "deutsch"], query: "DJ Robin Schürze Layla" },
+            { title: "Everytime We Touch", artist: "Cascada", year: 2005, tags: ["guilty"], query: "Cascada Everytime We Touch" },
+            { title: "Saturday Night", artist: "Whigfield", year: 1994, tags: ["guilty"], query: "Whigfield Saturday Night" },
+
+            // --- PAKET 2: HIP-HOP & RAP ---
+            { title: "Rapper's Delight", artist: "The Sugarhill Gang", year: 1979, tags: ["hiphop", "evergreen"], query: "Sugarhill Gang Rappers Delight" },
+            { title: "Walk This Way", artist: "Run-D.M.C.", year: 1986, tags: ["hiphop", "rock", "evergreen"], query: "Run DMC Aerosmith Walk This Way" },
+            { title: "U Can't Touch This", artist: "MC Hammer", year: 1990, tags: ["hiphop", "kids", "guilty"], query: "MC Hammer U Can't Touch This" },
+            { title: "Ice Ice Baby", artist: "Vanilla Ice", year: 1990, tags: ["hiphop", "guilty"], query: "Vanilla Ice Ice Ice Baby" },
+            { title: "Jump Around", artist: "House of Pain", year: 1992, tags: ["hiphop", "evergreen"], query: "House of Pain Jump Around" },
+            { title: "Die da!?!", artist: "Die Fantastischen Vier", year: 1992, tags: ["hiphop", "deutsch"], query: "Die Fantastischen Vier Die da" },
+            { title: "California Love", artist: "2Pac", year: 1995, tags: ["hiphop", "evergreen"], query: "2Pac Dr Dre California Love" },
+            { title: "Hypnotize", artist: "The Notorious B.I.G.", year: 1997, tags: ["hiphop"], query: "Notorious BIG Hypnotize" },
+            { title: "Still D.R.E.", artist: "Dr. Dre", year: 1999, tags: ["hiphop", "evergreen"], query: "Dr Dre Snoop Dogg Still DRE" },
+            { title: "The Real Slim Shady", artist: "Eminem", year: 2000, tags: ["hiphop"], query: "Eminem The Real Slim Shady" },
+            { title: "Ms. Jackson", artist: "Outkast", year: 2000, tags: ["hiphop"], query: "Outkast Ms Jackson" },
+            { title: "Without Me", artist: "Eminem", year: 2002, tags: ["hiphop", "kids"], query: "Eminem Without Me" },
+            { title: "In Da Club", artist: "50 Cent", year: 2003, tags: ["hiphop", "evergreen"], query: "50 Cent In Da Club" },
+            { title: "Yeah!", artist: "Usher", year: 2004, tags: ["hiphop", "guilty"], query: "Usher Lil Jon Ludacris Yeah" },
+            { title: "Candy Shop", artist: "50 Cent", year: 2005, tags: ["hiphop"], query: "50 Cent Candy Shop" },
+            { title: "Gold Digger", artist: "Kanye West", year: 2005, tags: ["hiphop"], query: "Kanye West Jamie Foxx Gold Digger" },
+            { title: "Stronger", artist: "Kanye West", year: 2007, tags: ["hiphop"], query: "Kanye West Stronger" },
+            { title: "Low", artist: "Flo Rida", year: 2007, tags: ["hiphop", "guilty"], query: "Flo Rida T-Pain Low" },
+            { title: "Empire State of Mind", artist: "JAY-Z", year: 2009, tags: ["hiphop", "evergreen"], query: "Jay-Z Alicia Keys Empire State of Mind" },
+            { title: "Schwarz zu Blau", artist: "Peter Fox", year: 2008, tags: ["hiphop", "deutsch"], query: "Peter Fox Schwarz zu Blau" },
+            { title: "Can't Hold Us", artist: "Macklemore & Ryan Lewis", year: 2011, tags: ["hiphop", "kids"], query: "Macklemore Ryan Lewis Can't Hold Us" },
+            { title: "Thrift Shop", artist: "Macklemore & Ryan Lewis", year: 2012, tags: ["hiphop", "guilty"], query: "Macklemore Thrift Shop" },
+            { title: "Easy", artist: "CRO", year: 2011, tags: ["hiphop", "deutsch", "kids"], query: "CRO Easy" },
+            { title: "Willst du", artist: "Alligatoah", year: 2013, tags: ["hiphop", "deutsch"], query: "Alligatoah Willst du" },
+            { title: "Bilder im Kopf", artist: "Sido", year: 2012, tags: ["hiphop", "deutsch"], query: "Sido Bilder im Kopf" },
+            { title: "HUMBLE.", artist: "Kendrick Lamar", year: 2017, tags: ["hiphop"], query: "Kendrick Lamar HUMBLE" },
+            { title: "God's Plan", artist: "Drake", year: 2018, tags: ["hiphop"], query: "Drake Gods Plan" },
+            { title: "500 PS", artist: "Bonez MC", year: 2018, tags: ["hiphop", "deutsch"], query: "Bonez MC RAF Camora 500 PS" },
+            { title: "Friesenjung", artist: "Ski Aggu", year: 2023, tags: ["hiphop", "deutsch", "guilty", "kids"], query: "Ski Aggu Joost Otto Waalkes Friesenjung" },
+
+            // --- PAKET 3: FILM-, SERIEN- & DISNEY-HITS ---
+            { title: "The Imperial March", artist: "John Williams", year: 1980, tags: ["film", "kids", "evergreen"], query: "John Williams The Imperial March Star Wars" },
+            { title: "Flashdance... What a Feeling", artist: "Irene Cara", year: 1983, tags: ["film", "evergreen"], query: "Irene Cara Flashdance What a Feeling" },
+            { title: "Footloose", artist: "Kenny Loggins", year: 1984, tags: ["film", "evergreen", "kids"], query: "Kenny Loggins Footloose" },
+            { title: "The Power of Love", artist: "Huey Lewis & The News", year: 1985, tags: ["film", "rock"], query: "Huey Lewis The Power of Love" },
+            { title: "Take My Breath Away", artist: "Berlin", year: 1986, tags: ["film", "evergreen"], query: "Berlin Take My Breath Away" },
+            { title: "(I've Had) The Time of My Life", artist: "Bill Medley", year: 1987, tags: ["film", "evergreen", "showdown"], query: "Bill Medley Jennifer Warnes Time of My Life" },
+            { title: "A Whole New World", artist: "Brad Kane", year: 1992, tags: ["film", "kids"], query: "A Whole New World Aladdin" },
+            { title: "I'll Be There for You", artist: "The Rembrandts", year: 1995, tags: ["film", "evergreen", "rock"], query: "The Rembrandts Ill Be There for You Friends" },
+            { title: "My Heart Will Go On", artist: "Céline Dion", year: 1997, tags: ["film", "evergreen", "showdown"], query: "Celine Dion My Heart Will Go On" },
+            { title: "I Don't Want to Miss a Thing", artist: "Aerosmith", year: 1998, tags: ["film", "rock"], query: "Aerosmith I Don't Want to Miss a Thing" },
+            { title: "He's a Pirate", artist: "Klaus Badelt", year: 2003, tags: ["film", "kids", "evergreen"], query: "Klaus Badelt Hans Zimmer He's a Pirate" },
+            { title: "Skyfall", artist: "Adele", year: 2012, tags: ["film", "evergreen"], query: "Adele Skyfall" },
+            { title: "See You Again", artist: "Wiz Khalifa", year: 2015, tags: ["film", "hiphop"], query: "Wiz Khalifa Charlie Puth See You Again" },
+            { title: "Shallow", artist: "Lady Gaga", year: 2018, tags: ["film", "showdown"], query: "Lady Gaga Bradley Cooper Shallow" },
+            { title: "Sunflower", artist: "Post Malone", year: 2018, tags: ["film", "kids", "hiphop"], query: "Post Malone Swae Lee Sunflower" },
+            { title: "What Was I Made For?", artist: "Billie Eilish", year: 2023, tags: ["film", "pop"], query: "Billie Eilish What Was I Made For" },
+
+            // --- PAKET 4: ROCK & DEUTSCH-KLASSIKER ---
+            { title: "Smoke on the Water", artist: "Deep Purple", year: 1972, tags: ["rock", "evergreen"], query: "Deep Purple Smoke on the Water" },
+            { title: "Thunderstruck", artist: "AC/DC", year: 1990, tags: ["rock", "evergreen"], query: "AC DC Thunderstruck" },
+            { title: "Nothing Else Matters", artist: "Metallica", year: 1991, tags: ["rock", "evergreen"], query: "Metallica Nothing Else Matters" },
+            { title: "Song 2", artist: "Blur", year: 1997, tags: ["rock", "kids"], query: "Blur Song 2" },
+            { title: "Californication", artist: "Red Hot Chili Peppers", year: 1999, tags: ["rock"], query: "Red Hot Chili Peppers Californication" },
+            { title: "Numb", artist: "Linkin Park", year: 2003, tags: ["rock"], query: "Linkin Park Numb" },
+            { title: "Westerland", artist: "Die Ärzte", year: 1988, tags: ["deutsch", "rock"], query: "Die Ärzte Westerland" },
+            { title: "Hier kommt Alex", artist: "Die Toten Hosen", year: 1988, tags: ["deutsch", "rock"], query: "Die Toten Hosen Hier kommt Alex" },
+            { title: "Altes Fieber", artist: "Die Toten Hosen", year: 2012, tags: ["deutsch", "rock"], query: "Die Toten Hosen Altes Fieber" },
+            { title: "Perfekte Welle", artist: "Juli", year: 2004, tags: ["deutsch", "rock"], query: "Juli Perfekte Welle" },
+            { title: "Durch den Monsun", artist: "Tokio Hotel", year: 2005, tags: ["deutsch", "rock", "guilty"], query: "Tokio Hotel Durch den Monsun" },
+            { title: "Geiles Leben", artist: "Glasperlenspiel", year: 2015, tags: ["deutsch", "pop", "kids"], query: "Glasperlenspiel Geiles Leben" },
+            { title: "Au Revoir", artist: "Mark Forster", year: 2014, tags: ["deutsch", "pop", "kids"], query: "Mark Forster Sido Au Revoir" },
+            { title: "Mensch", artist: "Herbert Grönemeyer", year: 2002, tags: ["deutsch", "evergreen"], query: "Herbert Grönemeyer Mensch" }
         ];
 
         /**
@@ -1384,7 +1522,7 @@
 
         /**
          * ============================================================
-         * 6. SPOTIFY PREMIUM AUTH (PKCE) + VERIFIZIERTE SUCHE + CONNECT
+         * 6. SPOTIFY PREMIUM AUTH (PKCE), 500-SONG PLAYLISTS & LIVE-FILTER
          * ============================================================
          */
         const SpotifyAuth = {
@@ -1397,6 +1535,8 @@
             poolMode: 'curated',
             customPlaylistTracks: [],
             customPlaylistName: '',
+            activePlaylistId: null,
+            savedPlaylists: [],
             uriCache: {},
             progressTimer: null,
             isPlaying: false,
@@ -1424,6 +1564,53 @@
                 return this.selectedDeviceId || this.sdkDeviceId;
             },
 
+            loadSavedPlaylists() {
+                try {
+                    const raw = SafeStorage.get('fh_saved_playlists');
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    this.savedPlaylists = Array.isArray(parsed) ? parsed : [];
+                } catch (e) {
+                    this.savedPlaylists = [];
+                }
+                this.renderSavedPlaylists();
+            },
+
+            savePlaylistsToStorage() {
+                try {
+                    SafeStorage.set('fh_saved_playlists', JSON.stringify(this.savedPlaylists));
+                } catch (e) {}
+            },
+
+            renderSavedPlaylists() {
+                const box = document.getElementById('saved-playlists-list');
+                if (!box) return;
+                if (this.savedPlaylists.length === 0) {
+                    box.innerHTML = '';
+                    return;
+                }
+                box.innerHTML = `
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-paper/45 mt-1">Gespeicherte Playlists (1-Tipp-Wechsel)</div>
+                    ${this.savedPlaylists.map(pl => {
+                        const isActive = this.activePlaylistId === pl.id && this.customPlaylistTracks.length > 0;
+                        return `
+                            <div class="flex items-center justify-between gap-2 p-2 rounded-xl border ${isActive ? 'bg-spotify/15 border-spotify/40' : 'bg-surface border-white/10'}">
+                                <button onclick="SpotifyAuth.loadPlaylist('${UI.escapeHtml(pl.id)}')" class="flex-1 text-left min-w-0">
+                                    <div class="text-xs font-bold text-paper truncate">${UI.escapeHtml(pl.name)}</div>
+                                    <div class="text-[10px] text-paper/50">${pl.count ? `${pl.count} Songs` : 'Tippen zum Laden'}</div>
+                                </button>
+                                <button onclick="SpotifyAuth.removeSavedPlaylist('${UI.escapeHtml(pl.id)}')" class="text-paper/40 hover:text-coral text-xs font-bold px-2">✕</button>
+                            </div>
+                        `;
+                    }).join('')}
+                `;
+            },
+
+            removeSavedPlaylist(id) {
+                this.savedPlaylists = this.savedPlaylists.filter(p => p.id !== id);
+                this.savePlaylistsToStorage();
+                this.renderSavedPlaylists();
+            },
+
             async init() {
                 const uriInput = document.getElementById('spotify-redirect-uri');
                 if (uriInput) uriInput.value = this.getRedirectUri();
@@ -1433,6 +1620,8 @@
                     const inp = document.getElementById('input-spotify-client-id');
                     if (inp) inp.value = savedClient;
                 }
+
+                this.loadSavedPlaylists();
 
                 const params = new URLSearchParams(window.location.search);
                 const code = params.get('code');
@@ -1467,9 +1656,7 @@
                 };
 
                 document.addEventListener('visibilitychange', () => {
-                    if (document.visibilityState === 'visible') {
-                        triggerAutoSearch();
-                    }
+                    if (document.visibilityState === 'visible') triggerAutoSearch();
                 });
 
                 window.addEventListener('focus', () => {
@@ -1711,54 +1898,81 @@
                 const mode = document.getElementById('select-spotify-pool')?.value || 'curated';
                 this.poolMode = mode;
                 document.getElementById('spotify-playlist-box')?.classList.toggle('hidden', mode !== 'playlist');
+                document.getElementById('spotify-live-info')?.classList.toggle('hidden', mode !== 'live');
                 this.updatePoolBadge();
             },
 
             updatePoolBadge() {
                 const el = document.getElementById('setup-pool-info');
                 if (!el) return;
+                const summaryLabel = Setup.getCategorySummaryLabel();
                 if (this.poolMode === 'playlist' && this.customPlaylistTracks.length > 0) {
                     el.innerHTML = `Aktiver Song-Pool: <strong class="text-spotify">Playlist „${UI.escapeHtml(this.customPlaylistName)}“ (${this.customPlaylistTracks.length} Songs)</strong>`;
                 } else if (this.poolMode === 'live' && this.accessToken) {
-                    el.innerHTML = `Aktiver Song-Pool: <strong class="text-spotify">Spotify Live-Katalog (passend zum Geburtsjahr)</strong>`;
+                    el.innerHTML = `Aktiver Song-Pool: <strong class="text-spotify">Spotify Live-Katalog • ${UI.escapeHtml(summaryLabel)}</strong>`;
                 } else {
-                    el.innerHTML = `Aktiver Song-Pool: <strong class="text-paper">${SONG_CATALOG.length} kuratierte Familien-Hits (1958–2024)</strong>`;
+                    const count = Setup.getFilteredCatalog().length;
+                    el.innerHTML = `Aktiver Song-Pool: <strong class="text-paper">${count} geprüfte Hits (${UI.escapeHtml(summaryLabel)})</strong>`;
                 }
             },
 
-            async loadPlaylist() {
+            async loadPlaylist(overridePlaylistId = null) {
                 if (!this.accessToken) {
                     UI.toast('Bitte zuerst mit Spotify verbinden.');
                     return;
                 }
-                const raw = (document.getElementById('input-spotify-playlist')?.value || '').trim();
-                const match = raw.match(/playlist\/([a-zA-Z0-9]+)/) || raw.match(/^([a-zA-Z0-9]{15,30})$/);
-                if (!match) {
-                    UI.toast('Kein gültiger Spotify-Playlist-Link erkannt.');
-                    return;
+                let playlistId = overridePlaylistId;
+                if (!playlistId) {
+                    const raw = (document.getElementById('input-spotify-playlist')?.value || '').trim();
+                    const match = raw.match(/playlist\/([a-zA-Z0-9]+)/) || raw.match(/^([a-zA-Z0-9]{15,30})$/);
+                    if (!match) {
+                        UI.toast('Kein gültiger Spotify-Playlist-Link erkannt.');
+                        return;
+                    }
+                    playlistId = match[1];
                 }
-                const playlistId = match[1];
+
                 const statusEl = document.getElementById('spotify-playlist-status');
-                if (statusEl) statusEl.textContent = 'Lade Playlist-Titel...';
+                if (statusEl) statusEl.textContent = 'Lade Playlist (bis zu 500 Songs)...';
 
                 try {
-                    const metaRes = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}?fields=name,tracks.items(track(name,uri,artists(name),album(release_date)))`, {
+                    const metaRes = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}?fields=name,tracks(total,next,items(track(name,uri,artists(name),album(name,album_type,release_date))))`, {
                         headers: { Authorization: `Bearer ${this.accessToken}` }
                     });
                     if (!metaRes.ok) throw new Error('Playlist nicht lesbar');
                     const data = await metaRes.json();
 
-                    const parsed = (data.tracks?.items || [])
-                        .map(item => item.track)
-                        .filter(t => t && t.uri && t.album?.release_date)
-                        .map(t => ({
-                            title: t.name,
-                            artist: (t.artists || []).map(a => a.name).join(', '),
-                            year: parseInt(t.album.release_date.slice(0, 4), 10),
-                            tags: ['playlist'],
-                            query: `${t.artists?.[0]?.name || ''} ${t.name}`,
-                            spotifyUri: t.uri
-                        }))
+                    let allItems = [...(data.tracks?.items || [])];
+                    let nextUrl = data.tracks?.next || null;
+                    let page = 1;
+
+                    while (nextUrl && page < 5) {
+                        if (statusEl) statusEl.textContent = `Lade Playlist... (${allItems.length} Titel geladen)`;
+                        const pageRes = await fetch(nextUrl, {
+                            headers: { Authorization: `Bearer ${this.accessToken}` }
+                        });
+                        if (!pageRes.ok) break;
+                        const pageData = await pageRes.json();
+                        allItems = allItems.concat(pageData.items || []);
+                        nextUrl = pageData.next || null;
+                        page++;
+                    }
+
+                    const seenUris = new Set();
+                    const parsed = allItems
+                        .map(item => item?.track)
+                        .filter(t => t && t.uri && !seenUris.has(t.uri) && t.album?.release_date)
+                        .map(t => {
+                            seenUris.add(t.uri);
+                            return {
+                                title: t.name,
+                                artist: (t.artists || []).map(a => a.name).join(', '),
+                                year: parseInt(t.album.release_date.slice(0, 4), 10),
+                                tags: ['playlist'],
+                                query: `${t.artists?.[0]?.name || ''} ${t.name}`,
+                                spotifyUri: t.uri
+                            };
+                        })
                         .filter(t => t.year >= 1950 && t.year <= CURRENT_YEAR);
 
                     if (parsed.length < 5) {
@@ -1768,6 +1982,19 @@
 
                     this.customPlaylistTracks = parsed;
                     this.customPlaylistName = data.name || 'Eigene Playlist';
+                    this.activePlaylistId = playlistId;
+                    this.poolMode = 'playlist';
+                    const sel = document.getElementById('select-spotify-pool');
+                    if (sel) sel.value = 'playlist';
+
+                    const existingIdx = this.savedPlaylists.findIndex(p => p.id === playlistId);
+                    const metaObj = { id: playlistId, name: this.customPlaylistName, count: parsed.length };
+                    if (existingIdx >= 0) this.savedPlaylists[existingIdx] = metaObj;
+                    else this.savedPlaylists.unshift(metaObj);
+                    this.savedPlaylists = this.savedPlaylists.slice(0, 8);
+                    this.savePlaylistsToStorage();
+                    this.renderSavedPlaylists();
+
                     if (statusEl) statusEl.innerHTML = `<span class="text-spotify font-bold">${parsed.length} Songs aus „${UI.escapeHtml(this.customPlaylistName)}“ geladen!</span>`;
                     this.updatePoolBadge();
                     UI.toast(`Playlist geladen (${parsed.length} Songs)!`);
@@ -1819,22 +2046,37 @@
                 return uri;
             },
 
-            async fetchLiveSongForProfile(profile, usedKeys) {
+            async fetchLiveSongForProfile(profile, usedKeys, activeCategories = ['all']) {
                 if (!this.accessToken) return null;
-                const minY = Math.max(1960, profile.minYear);
+                const minY = Math.max(1965, profile.minYear);
                 const maxY = Math.min(CURRENT_YEAR, profile.maxYear);
                 const targetYear = Math.floor(minY + Math.random() * (maxY - minY + 1));
-                const offset = Math.floor(Math.random() * 25);
+                const offset = Math.floor(Math.random() * 15);
+
+                const chosenCatId = (Array.isArray(activeCategories) && !activeCategories.includes('all') && activeCategories.length > 0)
+                    ? activeCategories[Math.floor(Math.random() * activeCategories.length)]
+                    : 'all';
+                const catMeta = getCategoryMeta(chosenCatId);
+                const queryStr = catMeta.liveQuery ? `${catMeta.liveQuery} year:${targetYear}` : `year:${targetYear}`;
 
                 try {
-                    const q = encodeURIComponent(`year:${targetYear}`);
-                    const res = await fetch(`https://api.spotify.com/v1/search?q=${q}&type=track&market=DE&limit=10&offset=${offset}`, {
+                    const q = encodeURIComponent(queryStr);
+                    const res = await fetch(`https://api.spotify.com/v1/search?q=${q}&type=track&market=DE&limit=20&offset=${offset}`, {
                         headers: { Authorization: `Bearer ${this.accessToken}` }
                     });
                     if (!res.ok) return null;
                     const data = await res.json();
                     const candidates = (data.tracks?.items || [])
-                        .filter(t => t && t.uri && t.album?.release_date && !TrackMatcher.hasBannedKeyword('', t.name, (t.artists || []).map(a => a.name).join(' ')))
+                        .filter(t => {
+                            if (!t || !t.uri || !t.album?.release_date) return false;
+                            const artistStr = (t.artists || []).map(a => a.name).join(', ');
+                            if (TrackMatcher.hasBannedKeyword('', t.name, artistStr)) return false;
+                            if (TrackMatcher.isLikelyCompilationOrRemaster(t.name, t.album.name, t.album.album_type)) return false;
+                            if ((t.popularity || 0) < 48) return false;
+                            return true;
+                        })
+                        .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+                        .slice(0, 8)
                         .map(t => ({
                             title: t.name,
                             artist: (t.artists || []).map(a => a.name).join(', '),
@@ -1962,7 +2204,7 @@
                     if (fabDot) fabDot.className = 'absolute -top-1 -right-1 w-3 h-3 rounded-full bg-mustard ring-2 ring-table animate-pulse';
                     if (modalDot) modalDot.className = 'text-mustard';
                     if (label) label.textContent = 'Preview-Modus';
-                    if (box) box.innerHTML = 'Aktuell läuft der <strong class="text-paper">30-Sekunden Preview-Modus</strong>. Verbinde Spotify Premium für <strong class="text-paper">volle Songs ab 0:00</strong> (funktioniert daheim &amp; mobil per Bluetooth).';
+                    if (box) box.innerHTML = 'Aktuell läuft der <strong class="text-paper">30-Sekunden Preview-Modus</strong>. Verbinde Spotify Premium für <strong class="text-paper">volle Songs ab 0:00</strong> &amp; eigene Playlists bis 500 Songs.';
                     connectBox?.classList.add('hidden');
                     btnLogin?.classList.remove('hidden');
                     btnLogout?.classList.add('hidden');
@@ -2097,9 +2339,7 @@
                 const previewUrl = await this.fetchItunesPreview(song);
                 if (seq !== this.loadSeq) return true;
 
-                if (!previewUrl) {
-                    return false;
-                }
+                if (!previewUrl) return false;
 
                 this.audioEl.src = previewUrl;
                 this.audioEl.currentTime = 0;
@@ -2206,7 +2446,7 @@
 
         /**
          * ============================================================
-         * 8. SETUP-VERWALTUNG MIT SPIELER- & EINSTELLUNGS-GEDÄCHTNIS
+         * 8. SETUP-VERWALTUNG (MEHRFACH-KATEGORIEN + GEDÄCHTNIS)
          * ============================================================
          */
         const Setup = {
@@ -2234,6 +2474,7 @@
             },
 
             entries: [],
+            selectedCategories: ['all'],
             pendingMemberTeamId: null,
 
             loadSavedEntries() {
@@ -2265,6 +2506,13 @@
                     if (opts.showdownFreq) document.getElementById('select-showdown-freq').value = opts.showdownFreq;
                     if (opts.playbackMode) document.getElementById('select-playback-mode').value = opts.playbackMode;
                     if (opts.rotationMode) document.getElementById('select-rotation-mode').value = opts.rotationMode;
+
+                    if (Array.isArray(opts.categories) && opts.categories.length > 0) {
+                        const valid = opts.categories.filter(id => CATEGORIES.some(c => c.id === id));
+                        this.selectedCategories = valid.length > 0 ? valid : ['all'];
+                    } else if (opts.category && CATEGORIES.some(c => c.id === opts.category)) {
+                        this.selectedCategories = [opts.category];
+                    }
                 } catch (e) {}
             },
 
@@ -2274,10 +2522,68 @@
                         targetMode: document.getElementById('select-target-mode')?.value || 'fair',
                         showdownFreq: document.getElementById('select-showdown-freq')?.value || '3',
                         playbackMode: document.getElementById('select-playback-mode')?.value || 'continue',
-                        rotationMode: document.getElementById('select-rotation-mode')?.value || 'off'
+                        rotationMode: document.getElementById('select-rotation-mode')?.value || 'off',
+                        categories: this.selectedCategories
                     };
                     SafeStorage.set('fh_saved_options', JSON.stringify(opts));
                 } catch (e) {}
+            },
+
+            toggleCategory(catId) {
+                if (catId === 'all') {
+                    this.selectedCategories = ['all'];
+                } else {
+                    let current = this.selectedCategories.filter(id => id !== 'all');
+                    if (current.includes(catId)) {
+                        current = current.filter(id => id !== catId);
+                    } else {
+                        current.push(catId);
+                    }
+                    this.selectedCategories = current.length > 0 ? current : ['all'];
+                }
+                this.saveOptions();
+                this.renderCategories();
+                SpotifyAuth.updatePoolBadge();
+            },
+
+            getFilteredCatalog(catIds = this.selectedCategories) {
+                if (!Array.isArray(catIds) || catIds.length === 0 || catIds.includes('all')) {
+                    return SONG_CATALOG;
+                }
+                return SONG_CATALOG.filter(s => s.tags.some(t => catIds.includes(t)));
+            },
+
+            getCategorySummaryLabel(catIds = this.selectedCategories) {
+                if (!Array.isArray(catIds) || catIds.length === 0 || catIds.includes('all')) {
+                    return 'Familien-Mix';
+                }
+                const labels = catIds.map(id => getCategoryMeta(id).label);
+                if (labels.length <= 2) return labels.join(' + ');
+                return `${labels.slice(0, 2).join(' + ')} (+${labels.length - 2})`;
+            },
+
+            renderCategories() {
+                const container = document.getElementById('category-selector');
+                if (!container) return;
+                container.innerHTML = CATEGORIES.map(cat => {
+                    const isActive = this.selectedCategories.includes(cat.id);
+                    const count = cat.id === 'all'
+                        ? SONG_CATALOG.length
+                        : SONG_CATALOG.filter(s => s.tags.includes(cat.id)).length;
+                    return `
+                        <button onclick="Setup.toggleCategory('${cat.id}')"
+                            class="p-3 rounded-2xl border text-left transition active:scale-[0.98] ${isActive ? 'bg-coral/15 border-coral text-paper shadow-lg shadow-coral/10' : 'bg-table border-white/10 hover:border-white/25 text-paper/80'}">
+                            <div class="flex items-center justify-between gap-1.5">
+                                <span class="font-display font-bold text-sm flex items-center gap-1.5 truncate ${isActive ? 'text-paper' : 'text-paper/90'}">
+                                    <span class="w-4 h-4 rounded-md text-[10px] flex items-center justify-center shrink-0 ${isActive ? 'bg-coral text-paper' : 'bg-white/10 text-transparent'}">✓</span>
+                                    <span class="truncate">${UI.escapeHtml(cat.label)}</span>
+                                </span>
+                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md tabular-nums shrink-0 ${isActive ? 'bg-coral text-paper' : 'bg-white/10 text-paper/55'}">${count}</span>
+                            </div>
+                            <div class="text-[11px] ${isActive ? 'text-paper/75' : 'text-paper/45'} mt-1 pl-5 truncate">${UI.escapeHtml(cat.sub)}</div>
+                        </button>
+                    `;
+                }).join('');
             },
 
             resetToDefaultFamily() {
@@ -2295,6 +2601,7 @@
                 this.loadSavedEntries();
                 this.loadSavedOptions();
                 this.renderList();
+                this.renderCategories();
                 this.updateBirthYearPreview();
             },
 
@@ -2454,7 +2761,7 @@
 
         /**
          * ============================================================
-         * 9. SPIELLOGIK (FAIRER POOL + ANTI-KLUMPEN + AUTO-VERIFIKATION)
+         * 9. SPIELLOGIK (MEHRFACH-KATEGORIEN + FAIRER POOL + ANTI-KLUMPEN)
          * ============================================================
          */
         const Game = {
@@ -2465,6 +2772,7 @@
             showdownFreq: 3,
             playbackContinue: true,
             rotateTimeline: false,
+            activeCategories: ['all'],
             usedSongs: new Set(),
             recentSongs: [],
             currentSong: null,
@@ -2491,8 +2799,8 @@
                 this.usedSongs.add(key);
                 this.recentSongs = this.recentSongs.filter(k => k !== key);
                 this.recentSongs.push(key);
-                if (this.recentSongs.length > 95) {
-                    this.recentSongs = this.recentSongs.slice(-95);
+                if (this.recentSongs.length > 120) {
+                    this.recentSongs = this.recentSongs.slice(-120);
                 }
                 SafeStorage.set('fh_recent_songs', JSON.stringify(this.recentSongs));
             },
@@ -2516,6 +2824,16 @@
                 this.showdownFreq = parseInt(document.getElementById('select-showdown-freq')?.value || '3', 10);
                 this.playbackContinue = (document.getElementById('select-playback-mode')?.value || 'continue') === 'continue';
                 this.rotateTimeline = (document.getElementById('select-rotation-mode')?.value || 'off') === 'timeline';
+                this.activeCategories = [...Setup.selectedCategories];
+
+                const modePill = document.getElementById('active-mode-pill');
+                if (modePill) {
+                    if (SpotifyAuth.poolMode === 'playlist' && SpotifyAuth.customPlaylistTracks.length > 0) {
+                        modePill.textContent = SpotifyAuth.customPlaylistName;
+                    } else {
+                        modePill.textContent = Setup.getCategorySummaryLabel(this.activeCategories);
+                    }
+                }
 
                 this.usedSongs = new Set();
                 this.loadRecentSongs();
@@ -2560,18 +2878,25 @@
             },
 
             pickSyncSongForPlayer(player, isStarter = false) {
-                const basePool = (SpotifyAuth.poolMode === 'playlist' && SpotifyAuth.customPlaylistTracks.length > 0)
-                    ? SpotifyAuth.customPlaylistTracks
-                    : SONG_CATALOG;
-
-                let available = basePool.filter(s => !this.usedSongs.has(this.songKey(s)));
-                if (available.length === 0) {
-                    this.usedSongs.clear();
-                    available = [...basePool];
+                if (SpotifyAuth.poolMode === 'playlist' && SpotifyAuth.customPlaylistTracks.length > 0) {
+                    let availablePl = SpotifyAuth.customPlaylistTracks.filter(s => !this.usedSongs.has(this.songKey(s)));
+                    if (availablePl.length === 0) {
+                        this.usedSongs.clear();
+                        availablePl = [...SpotifyAuth.customPlaylistTracks];
+                    }
+                    return availablePl[Math.floor(Math.random() * availablePl.length)];
                 }
 
-                if (SpotifyAuth.poolMode === 'playlist' && SpotifyAuth.customPlaylistTracks.length > 0) {
-                    return available[Math.floor(Math.random() * available.length)];
+                let categoryPool = Setup.getFilteredCatalog(this.activeCategories);
+                if (categoryPool.length < 10) categoryPool = SONG_CATALOG;
+
+                let available = categoryPool.filter(s => !this.usedSongs.has(this.songKey(s)));
+                if (available.length === 0) {
+                    available = SONG_CATALOG.filter(s => !this.usedSongs.has(this.songKey(s)));
+                    if (available.length === 0) {
+                        this.usedSongs.clear();
+                        available = [...categoryPool];
+                    }
                 }
 
                 const memberProf = this.getActiveMemberProfile(player);
@@ -2584,6 +2909,9 @@
                     return inRange || isEvergreen;
                 });
 
+                if (candidates.length === 0 && memberProf.tier === 'kids') {
+                    candidates = SONG_CATALOG.filter(s => s.tags.includes('kids') && !this.usedSongs.has(this.songKey(s)));
+                }
                 if (candidates.length === 0) candidates = available;
 
                 const recentSet = new Set(this.recentSongs);
@@ -2621,9 +2949,9 @@
             },
 
             async pickSongForPlayer(player) {
-                if (SpotifyAuth.poolMode === 'live' && SpotifyAuth.isReady()) {
-                    const memberProf = this.getActiveMemberProfile(player);
-                    const liveSong = await SpotifyAuth.fetchLiveSongForProfile(memberProf, this.usedSongs);
+                const memberProf = this.getActiveMemberProfile(player);
+                if (SpotifyAuth.poolMode === 'live' && SpotifyAuth.isReady() && memberProf.tier !== 'kids') {
+                    const liveSong = await SpotifyAuth.fetchLiveSongForProfile(memberProf, this.usedSongs, this.activeCategories);
                     if (liveSong) return liveSong;
                 }
                 return this.pickSyncSongForPlayer(player, false);
@@ -3023,7 +3351,6 @@
                 const btnContinue = document.getElementById('btn-showdown-continue');
 
                 const hasPureKids = Game.players.some(p => p.profile.allKids);
-
                 btnContinue?.classList.add('hidden');
 
                 if (this.step === 'adults') {
@@ -3163,7 +3490,6 @@
             }
         };
 
-        // Globale Bindung für sichere Button-Aufrufe in allen Browsern/Previews
         window.UI = UI;
         window.Setup = Setup;
         window.Game = Game;
