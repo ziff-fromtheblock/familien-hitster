@@ -1,0 +1,2867 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- iPad & Smartphone App-Modus (PWA / Vollbild ohne Browserleiste) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Familien-Hitster">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#141311">
+
+    <title>Familien-Hitster – Tabletop Edition</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js für taktile Soundeffekte -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Spotify Web Playback SDK (für PC/Laptop/Android-Chrome) -->
+    <script src="https://sdk.scdn.co/spotify-player.js"></script>
+
+    <!-- Editorial Typography: Space Grotesk (Display/Jahreszahlen) & Plus Jakarta Sans (UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        table: '#141311',
+                        surface: '#1F1D1A',
+                        surface2: '#292622',
+                        paper: '#F6F1E7',
+                        ink: '#171614',
+                        coral: '#FF4F2B',
+                        mustard: '#EAB308',
+                        spotify: '#1DB954',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        :root {
+            --bg-table: #141311;
+            --paper: #F6F1E7;
+            --coral: #FF4F2B;
+        }
+
+        body {
+            background-color: var(--bg-table);
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(255, 79, 43, 0.06) 0%, transparent 55%),
+                radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 24px 24px;
+            min-height: 100vh;
+            color: #F6F1E7;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* Kein versehentliches Doppel-Tipp-Zoomen auf iPad/iPhone */
+        button, input, select {
+            touch-action: manipulation;
+        }
+
+        /* Taktile Schallplatte */
+        .vinyl-record {
+            background:
+                radial-gradient(circle at center,
+                    #141311 0%, #141311 5%,
+                    #FF4F2B 5.5%, #FF4F2B 29%,
+                    #171614 29.5%, #171614 33%,
+                    #24221F 34%, #141311 38%,
+                    #22201D 43%, #141311 48%,
+                    #22201D 54%, #141311 60%,
+                    #24221F 66%, #141311 72%,
+                    #22201D 79%, #11100E 88%,
+                    #292622 96%, #0D0C0B 100%);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+        }
+
+        @keyframes spinVinyl {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .vinyl-spinning {
+            animation: spinVinyl 3.6s linear infinite;
+        }
+
+        /* Animierter Plattenspieler-Tonarm */
+        .tonearm {
+            transform-origin: 78% 18%;
+            transform: rotate(-28deg);
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .tonearm.engaged {
+            transform: rotate(4deg);
+        }
+
+        /* Physische Hitster-Karte aus festem Papier */
+        .hit-card {
+            background: #F6F1E7;
+            color: #171614;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), 0 2px 0 rgba(255, 255, 255, 0.8) inset;
+        }
+        .hit-card-new {
+            box-shadow: 0 0 0 3px #1DB954, 0 16px 32px rgba(29, 185, 84, 0.25);
+        }
+
+        @keyframes cardPop {
+            0% { opacity: 0; transform: translateY(10px) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-pop {
+            animation: cardPop 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Nur die Jahresleiste dreht sich optional um 180° für die Gegenseite */
+        #timeline-rotatable {
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-origin: center center;
+            will-change: transform;
+        }
+
+        /* Taktiler Jahres-Schieberegler für den Showdown (iPad-optimiert) */
+        input[type="range"].year-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 12px;
+            border-radius: 999px;
+            background: #292622;
+            outline: none;
+        }
+        input[type="range"].year-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #FF4F2B;
+            border: 3px solid #F6F1E7;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+        }
+        input[type="range"].year-slider::-moz-range-thumb {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #FF4F2B;
+            border: 3px solid #F6F1E7;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Flüssiges iPad-Scrollen für die Zeitlinie */
+        .timeline-scroll {
+            -webkit-overflow-scrolling: touch;
+        }
+        .timeline-scroll::-webkit-scrollbar {
+            height: 6px;
+        }
+        .timeline-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 999px;
+        }
+        .timeline-scroll::-webkit-scrollbar-thumb {
+            background: rgba(246, 241, 231, 0.22);
+            border-radius: 999px;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-coral/30 selection:text-paper">
+
+    <!-- Verstecktes Audio-Element für 30s Preview-Fallback -->
+    <audio id="preview-audio" preload="auto" playsinline></audio>
+
+    <!-- Toast-Benachrichtigung -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
+        <div id="toast-text" class="px-5 py-3 rounded-2xl bg-paper text-ink text-sm font-bold shadow-2xl border border-black/10 text-center">
+            Hinweis
+        </div>
+    </div>
+
+    <!-- =======================================================
+         KOPFLEISTE
+         ======================================================= -->
+    <header class="sticky top-0 z-40 bg-table/90 backdrop-blur-md border-b border-white/10" style="padding-top: env(safe-area-inset-top);">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-coral flex items-center justify-center shrink-0 shadow-lg shadow-coral/20">
+                    <svg class="w-5 h-5 text-paper" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="12" cy="12" r="9"/>
+                        <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
+                        <path d="M12 6a6 6 0 0 1 6 6" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-display font-bold text-lg tracking-tight text-paper leading-none truncate">
+                            FAMILIEN-HITSTER
+                        </h1>
+                        <span class="hidden md:inline-block text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md bg-white/10 text-paper/70">
+                            Tabletop
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button id="btn-toggle-rotation" onclick="Game.toggleAutoRotate()" title="Nur die Jahresleiste für die Gegenseite um 180° drehen"
+                    class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-surface2 hover:bg-white/15 border border-white/10 text-xs font-bold text-paper transition active:scale-95">
+                    <svg class="w-4 h-4 text-coral" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                        <polyline points="21 3 21 9 15 9"/>
+                    </svg>
+                    <span id="rotation-toggle-label" class="hidden sm:inline">Leiste: Fest</span>
+                </button>
+
+                <button onclick="UI.openModal('spotify-modal')"
+                    class="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface2 hover:bg-white/15 border border-white/10 text-xs font-bold text-paper transition active:scale-95">
+                    <span id="spotify-dot" class="w-2 h-2 rounded-full bg-mustard animate-pulse"></span>
+                    <span id="spotify-label" class="hidden sm:inline">Preview-Modus</span>
+                    <span class="sm:hidden">Spotify</span>
+                </button>
+
+                <button onclick="UI.openModal('rules-modal')" aria-label="Regeln"
+                    class="px-3 py-2 rounded-xl bg-surface2 hover:bg-white/15 border border-white/10 text-xs font-bold text-paper/80 hover:text-paper transition active:scale-95">
+                    Regeln
+                </button>
+
+                <button id="btn-back-setup" onclick="Game.confirmBackToSetup()"
+                    class="hidden px-3 py-2 rounded-xl bg-coral/15 hover:bg-coral/25 border border-coral/30 text-xs font-bold text-coral transition active:scale-95">
+                    Beenden
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =======================================================
+         HAUPTBEREICH
+         ======================================================= -->
+    <main class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ===================================================
+             SCREEN 1: TISCH- & TEAM-SETUP
+             =================================================== -->
+        <section id="screen-setup" class="max-w-4xl mx-auto animate-pop">
+            <div class="mb-7 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[0.2em] text-coral mb-2">
+                        Wohnzimmer-Setup
+                    </p>
+                    <h2 class="font-display font-bold text-3xl sm:text-4xl text-paper tracking-tight leading-tight">
+                        Wer sitzt wo am Tisch?
+                    </h2>
+                    <p class="text-paper/60 text-sm sm:text-base mt-2 max-w-xl">
+                        Lege Einzelspieler oder <strong class="text-paper/90">Teams</strong> an (z. B. 2 Kids zusammen oder Kind + Papa). Alle Steuer-Buttons und die Punkteübersicht bleiben fest – auf Wunsch dreht sich nur die Jahresleiste für die Gegenseite.
+                    </p>
+                </div>
+
+                <div class="shrink-0 bg-surface border border-white/10 rounded-2xl p-3 w-full md:w-64">
+                    <div class="text-[10px] font-bold uppercase tracking-widest text-paper/50 mb-2 flex items-center justify-between">
+                        <span>Sitzplan-Vorschau</span>
+                        <span id="setup-seat-count" class="text-coral">4 Plätze</span>
+                    </div>
+                    <div id="table-preview-grid" class="grid grid-cols-3 grid-rows-3 gap-1.5 text-[10px] font-bold text-center"></div>
+                </div>
+            </div>
+
+            <!-- Spieler & Teams Liste -->
+            <div class="bg-surface border border-white/10 rounded-3xl p-5 sm:p-6 shadow-2xl mb-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 class="font-display font-bold text-lg text-paper">Spieler &amp; Teams</h3>
+                    <span class="text-xs text-paper/50">
+                        Tipp: Tippe bei einem Platz auf <strong class="text-paper/80">+ Partner</strong> für ein Team!
+                    </span>
+                </div>
+
+                <div id="setup-teams-list" class="space-y-3 mb-5"></div>
+
+                <!-- Neuen Platz hinzufügen -->
+                <div class="p-4 rounded-2xl bg-table border border-white/10 space-y-3">
+                    <div class="text-xs font-bold uppercase tracking-wider text-paper/50">Neuen Platz am Tisch hinzufügen</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <input id="input-player-name" type="text" maxlength="18" placeholder="Name (z. B. Emma, Papa, Oma...)"
+                            class="sm:col-span-5 bg-surface border border-white/15 rounded-xl px-4 py-3 text-sm text-paper placeholder-paper/35 focus:outline-none focus:border-coral transition">
+
+                        <div class="sm:col-span-3 flex items-center justify-between gap-2 bg-surface border border-white/15 rounded-xl px-3.5 py-2">
+                            <label for="input-player-birthyear" class="text-[11px] font-bold text-paper/50 uppercase">Jahrgang</label>
+                            <input id="input-player-birthyear" type="number" min="1930" max="2022" value="1985"
+                                oninput="Setup.updateBirthYearPreview()"
+                                class="w-20 bg-transparent text-base font-display font-bold text-paper focus:outline-none text-right tabular-nums">
+                        </div>
+
+                        <select id="input-player-seat"
+                            class="sm:col-span-2 bg-surface border border-white/15 rounded-xl px-3 py-3 text-xs font-bold text-paper focus:outline-none focus:border-coral">
+                            <option value="bottom">↓ Diese Seite</option>
+                            <option value="top">↑ Gegenüber</option>
+                        </select>
+
+                        <button onclick="Setup.addEntry()"
+                            class="sm:col-span-2 px-4 py-3 rounded-xl bg-coral hover:brightness-110 active:scale-95 text-paper font-bold text-sm transition shadow-lg shadow-coral/20">
+                            + Platz
+                        </button>
+                    </div>
+
+                    <div id="birthyear-preview" class="text-xs text-paper/70 bg-surface/70 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+                        <span>Musik-Fenster wird berechnet...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Spiel-Optionen -->
+            <div class="bg-surface border border-white/10 rounded-3xl p-5 sm:p-6 shadow-xl mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div>
+                    <label for="select-target-mode" class="block text-[11px] font-bold text-paper/50 uppercase tracking-wider mb-1.5">Ziel-Karten</label>
+                    <select id="select-target-mode" class="w-full bg-table border border-white/15 rounded-xl px-3 py-2.5 text-sm font-semibold text-paper focus:outline-none focus:border-coral">
+                        <option value="fair" selected>Fair (Kids 6 / Erw. 8)</option>
+                        <option value="short">Kurz (Kids 4 / Erw. 5)</option>
+                        <option value="classic">Klassisch (Alle 10)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="select-showdown-freq" class="block text-[11px] font-bold text-paper/50 uppercase tracking-wider mb-1.5">Showdown-Runde</label>
+                    <select id="select-showdown-freq" class="w-full bg-table border border-white/15 rounded-xl px-3 py-2.5 text-sm font-semibold text-paper focus:outline-none focus:border-coral">
+                        <option value="3" selected>Alle 3 Runden</option>
+                        <option value="4">Alle 4 Runden</option>
+                        <option value="0">Ohne Showdown</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="select-playback-mode" class="block text-[11px] font-bold text-paper/50 uppercase tracking-wider mb-1.5">Song-Wiedergabe</label>
+                    <select id="select-playback-mode" class="w-full bg-table border border-white/15 rounded-xl px-3 py-2.5 text-sm font-semibold text-paper focus:outline-none focus:border-coral">
+                        <option value="continue" selected>Durchlaufen lassen</option>
+                        <option value="autostop">Bei Auflösung stoppen</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="select-rotation-mode" class="block text-[11px] font-bold text-paper/50 uppercase tracking-wider mb-1.5">Jahresleiste drehen</label>
+                    <select id="select-rotation-mode" class="w-full bg-table border border-white/15 rounded-xl px-3 py-2.5 text-sm font-semibold text-paper focus:outline-none focus:border-coral">
+                        <option value="off" selected>Aus – alles fest (Empfohlen)</option>
+                        <option value="timeline">Nur Leiste spiegeln (180°)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Aktiver Song-Pool -->
+            <div class="mb-6 px-4 py-3 rounded-2xl bg-surface/60 border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-paper/75">
+                <span id="setup-pool-info">Aktiver Song-Pool: <strong class="text-paper">88 kuratierte Familien-Hits (1958–2024)</strong></span>
+                <button onclick="UI.openModal('spotify-modal')" class="text-spotify hover:underline font-bold">
+                    Spotify &amp; iPad-Gerät konfigurieren ➔
+                </button>
+            </div>
+
+            <button onclick="Game.start()"
+                class="w-full py-4 px-6 rounded-2xl bg-paper hover:bg-white active:scale-[0.99] text-ink font-display font-bold text-lg sm:text-xl shadow-2xl transition flex items-center justify-center gap-3">
+                <svg class="w-6 h-6 text-coral" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5.14v14l11-7-11-7z"/>
+                </svg>
+                <span>Spiel am Tisch starten</span>
+            </button>
+        </section>
+
+        <!-- ===================================================
+             SCREEN 2: AKTIVES SPIEL
+             =================================================== -->
+        <section id="screen-game" class="hidden max-w-5xl mx-auto space-y-5">
+
+            <!-- Feste Punkte- & Kartenübersicht aller Mitspielenden -->
+            <div class="bg-surface/80 border border-white/10 rounded-2xl p-3">
+                <div class="flex items-center justify-between px-1 mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-paper/45">Punkte &amp; Spielstand</span>
+                    <span id="turn-counter" class="text-[11px] font-bold text-paper/55">Runde 1</span>
+                </div>
+                <div id="scoreboard" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            </div>
+
+            <!-- Festes Haupt-Deck -->
+            <div class="bg-surface border border-white/10 rounded-3xl p-5 sm:p-6 shadow-2xl">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-white/10">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <div id="active-seat-pill" class="w-12 h-12 rounded-2xl bg-coral/15 border border-coral/35 text-coral flex flex-col items-center justify-center shrink-0">
+                            <span id="active-seat-arrow" class="text-lg font-display font-bold leading-none">↓</span>
+                            <span id="active-seat-text" class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Hier</span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-[11px] font-bold uppercase tracking-widest text-coral">Am Zug</span>
+                                <span id="active-player-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white/10 text-paper/80">Jg. 1984</span>
+                            </div>
+                            <h2 id="active-player-name" class="font-display font-bold text-2xl sm:text-3xl text-paper leading-tight truncate">
+                                Mama
+                            </h2>
+                            <div id="active-team-sub" class="hidden text-xs text-paper/55 mt-0.5"></div>
+                        </div>
+                    </div>
+
+                    <div class="px-4 py-2 rounded-2xl bg-table border border-mustard/30 flex items-center gap-3">
+                        <div class="w-7 h-7 rounded-full bg-mustard text-ink font-display font-bold text-xs flex items-center justify-center shadow-inner">
+                            ★
+                        </div>
+                        <div class="leading-none">
+                            <div class="text-[10px] uppercase tracking-wider font-bold text-mustard">Tokens</div>
+                            <div id="active-player-tokens" class="font-display font-bold text-xl text-paper tabular-nums">2</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Plattenspieler & Steuerung -->
+                <div class="flex flex-col md:flex-row items-center gap-6">
+                    <div class="relative w-32 h-32 sm:w-36 sm:h-36 shrink-0 rounded-2xl bg-table border border-white/10 flex items-center justify-center shadow-inner">
+                        <div id="vinyl-disc" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full vinyl-record flex items-center justify-center">
+                            <div class="w-2.5 h-2.5 rounded-full bg-paper/90"></div>
+                        </div>
+                        <svg id="turntable-arm" class="tonearm absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 120 120">
+                            <circle cx="96" cy="22" r="9" fill="#292622" stroke="#F6F1E7" stroke-opacity="0.25" stroke-width="1.5"/>
+                            <circle cx="96" cy="22" r="3.5" fill="#F6F1E7" fill-opacity="0.7"/>
+                            <path d="M96 22 L92 74 L78 88" fill="none" stroke="#E5E0D5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            <rect x="72" y="83" width="11" height="6" rx="1.5" transform="rotate(-42 77 86)" fill="#FF4F2B"/>
+                        </svg>
+                    </div>
+
+                    <div class="flex-1 w-full">
+                        <div class="flex flex-col sm:flex-row items-center gap-3.5 mb-3">
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button id="btn-play" onclick="AudioEngine.togglePlay()" aria-label="Abspielen oder Pausieren"
+                                    class="w-16 h-16 rounded-2xl bg-spotify hover:brightness-110 active:scale-95 text-ink flex items-center justify-center shadow-xl shadow-spotify/20 transition">
+                                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+                                </button>
+                                <button id="btn-restart" onclick="AudioEngine.restartFromBeginning()" title="Song ab 0:00 neu starten"
+                                    class="w-12 h-16 rounded-2xl bg-table hover:bg-surface2 active:scale-95 border border-white/10 text-paper/80 hover:text-paper flex items-center justify-center transition">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polygon points="19 20 9 12 19 4 19 20" fill="currentColor"/>
+                                        <line x1="5" y1="19" x2="5" y2="5"/>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div class="flex-1 w-full">
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <div id="audio-status" class="text-sm font-semibold text-paper/90 truncate">
+                                        Suche geheimen Song...
+                                    </div>
+                                    <button id="btn-toggle-continue" onclick="Game.togglePlaybackMode()"
+                                        class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-spotify/15 border border-spotify/30 text-spotify hover:bg-spotify/25 transition">
+                                        Läuft durch
+                                    </button>
+                                </div>
+                                <div class="w-full h-2 bg-table rounded-full overflow-hidden border border-white/10">
+                                    <div id="audio-progress" class="h-full w-0 bg-coral transition-all duration-150"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="guessing-controls" class="flex flex-wrap items-center justify-center md:justify-start gap-2 mt-4">
+                            <button id="btn-kids-hint" onclick="Game.useKidsHint()"
+                                class="hidden px-4 py-2.5 rounded-xl bg-mustard/15 hover:bg-mustard/25 border border-mustard/40 text-mustard text-xs sm:text-sm font-bold transition active:scale-95">
+                                Kids-Tipp (3 Jahre)
+                            </button>
+                            <button id="btn-swap-song" onclick="Game.swapSongWithToken()"
+                                class="px-4 py-2.5 rounded-xl bg-table hover:bg-surface2 border border-white/15 text-paper/85 text-xs sm:text-sm font-bold transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+                                Song tauschen (1 Token)
+                            </button>
+                            <button onclick="Showdown.start()"
+                                class="px-4 py-2.5 rounded-xl bg-coral/15 hover:bg-coral/25 border border-coral/35 text-coral text-xs sm:text-sm font-bold transition active:scale-95">
+                                Showdown starten
+                            </button>
+                        </div>
+
+                        <div id="kids-hint-result" class="hidden mt-3 p-3 rounded-xl bg-mustard/15 border border-mustard/35 text-paper text-sm font-semibold"></div>
+                    </div>
+                </div>
+
+                <!-- Festes Auflösungs-Banner -->
+                <div id="reveal-box" class="hidden mt-6 p-5 rounded-2xl border animate-pop">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div>
+                            <div id="reveal-verdict" class="font-display font-bold text-xl sm:text-2xl mb-1">
+                                Volltreffer!
+                            </div>
+                            <div id="reveal-song-info" class="text-paper text-sm sm:text-base font-medium"></div>
+                            <div id="reveal-detail" class="text-xs text-paper/60 mt-1"></div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+                            <button id="btn-claim-bonus" onclick="Game.claimBonusToken()"
+                                class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-mustard/20 hover:bg-mustard/30 border border-mustard/40 text-mustard text-xs sm:text-sm font-bold transition active:scale-95">
+                                Titel &amp; Interpret gewusst (+1 ★)
+                            </button>
+                            <button onclick="Game.nextTurn()"
+                                class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-paper hover:bg-white text-ink text-sm font-display font-bold shadow-lg transition active:scale-95">
+                                Nächster Platz ➔
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NUR die Jahresleiste dreht sich optional um 180° -->
+            <div id="timeline-rotatable" class="bg-surface border border-white/10 rounded-3xl p-5 sm:p-6 shadow-2xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-paper">
+                            Zeitlinie von <span id="timeline-owner-name" class="text-coral">Mama</span>
+                        </h3>
+                        <p id="timeline-instruction" class="text-xs text-paper/55 mt-0.5">
+                            Tippe auf eine der Lücken (+), um den laufenden Song einzusortieren.
+                        </p>
+                    </div>
+                    <div id="timeline-progress-badge" class="text-xs font-display font-bold px-3 py-1.5 rounded-xl bg-table text-paper border border-white/10 tabular-nums">
+                        1 / 8 Karten
+                    </div>
+                </div>
+
+                <div id="timeline-container" class="flex items-stretch gap-3 overflow-x-auto pb-3 pt-1 timeline-scroll"></div>
+            </div>
+
+        </section>
+
+        <!-- ===================================================
+             SCREEN 3: GEWINNER-BILDSCHIRM
+             =================================================== -->
+        <section id="screen-winner" class="hidden max-w-2xl mx-auto text-center animate-pop py-6">
+            <div class="bg-surface border border-white/15 rounded-3xl p-7 sm:p-10 shadow-2xl">
+                <div class="w-16 h-16 rounded-2xl bg-mustard/20 border border-mustard/40 text-mustard mx-auto mb-4 flex items-center justify-center">
+                    <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                        <path d="M4 22h16"/>
+                        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                    </svg>
+                </div>
+                <div class="text-xs font-bold uppercase tracking-[0.2em] text-mustard mb-2">Familien-Hitster Champion</div>
+                <h2 id="winner-name" class="font-display font-bold text-4xl sm:text-5xl text-paper mb-3">Team Emma</h2>
+                <p id="winner-subtitle" class="text-paper/65 text-sm sm:text-base mb-6"></p>
+
+                <div id="winner-standings" class="space-y-2.5 text-left mb-7"></div>
+
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button onclick="Game.start()"
+                        class="px-6 py-3.5 rounded-2xl bg-paper hover:bg-white text-ink font-display font-bold text-sm sm:text-base shadow-xl transition active:scale-95">
+                        Revanche (gleiche Plätze)
+                    </button>
+                    <button onclick="Game.backToSetup()"
+                        class="px-6 py-3.5 rounded-2xl bg-surface2 hover:bg-white/15 text-paper font-bold text-sm sm:text-base transition active:scale-95">
+                        Zurück zum Tisch-Setup
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- =======================================================
+         MODAL 1: TEAM-PARTNER HINZUFÜGEN
+         ======================================================= -->
+    <div id="add-member-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-surface border border-white/15 rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-display font-bold text-xl text-paper">Partner ins Team holen</h3>
+                <button onclick="UI.closeModal('add-member-modal')" class="text-paper/50 hover:text-paper text-xl font-bold px-2">✕</button>
+            </div>
+            <p class="text-xs text-paper/60 mb-4">
+                Perfekt für 2 Kinder zusammen oder ein gemischtes Team (z. B. Kind + Erwachsener). Das Spiel mischt dann fair die Musik-Äras beider Partner!
+            </p>
+            <div class="space-y-3 mb-5">
+                <input id="input-member-name" type="text" maxlength="16" placeholder="Name des Partners (z. B. Leo)"
+                    class="w-full bg-table border border-white/15 rounded-xl px-4 py-3 text-sm text-paper placeholder-paper/35 focus:outline-none focus:border-coral">
+                <div class="flex items-center justify-between bg-table border border-white/15 rounded-xl px-4 py-2.5">
+                    <label for="input-member-birthyear" class="text-xs font-bold text-paper/60 uppercase">Geburtsjahr</label>
+                    <input id="input-member-birthyear" type="number" min="1930" max="2022" value="2016"
+                        class="w-24 bg-transparent text-base font-display font-bold text-paper text-right focus:outline-none tabular-nums">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="UI.closeModal('add-member-modal')" class="px-4 py-2.5 rounded-xl bg-surface2 text-paper text-sm font-semibold">
+                    Abbrechen
+                </button>
+                <button onclick="Setup.confirmAddMember()" class="px-5 py-2.5 rounded-xl bg-coral hover:brightness-110 text-paper text-sm font-bold shadow-lg">
+                    Ins Team aufnehmen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================
+         MODAL 2: FAMILIEN-SHOWDOWN (SPOILERFREI IN 2 SCHRITTEN)
+         ======================================================= -->
+    <div id="showdown-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-surface border border-coral/40 rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl animate-pop my-auto">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <div>
+                    <span id="showdown-step-badge" class="text-[11px] font-bold uppercase tracking-[0.2em] text-coral">Schritt 1 • Ältere schätzen</span>
+                    <h3 class="font-display font-bold text-2xl text-paper">Familien-Showdown</h3>
+                </div>
+                <button onclick="Showdown.close()" class="text-paper/50 hover:text-paper text-xl font-bold px-2">✕</button>
+            </div>
+
+            <p id="showdown-desc" class="text-xs sm:text-sm text-paper/65 mb-4">
+                Zuerst stellen Erwachsene &amp; gemischte Teams ihr Jahr per Regler ein – die 3 Kids-Antworten bleiben dabei geheim!
+            </p>
+
+            <div class="p-4 rounded-2xl bg-table border border-white/10 flex items-center gap-4 mb-5">
+                <div id="showdown-vinyl" class="w-14 h-14 rounded-full vinyl-record shrink-0"></div>
+                <button id="showdown-btn-play" onclick="AudioEngine.togglePlay()"
+                    class="w-12 h-12 rounded-xl bg-spotify hover:brightness-110 text-ink shrink-0 flex items-center justify-center transition active:scale-95">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div id="showdown-audio-status" class="text-xs sm:text-sm font-semibold text-paper/90 truncate mb-1.5">
+                        Lade Showdown-Hit...
+                    </div>
+                    <div class="w-full h-2 bg-surface rounded-full overflow-hidden">
+                        <div id="showdown-audio-progress" class="h-full w-0 bg-coral transition-all duration-150"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="showdown-inputs" class="space-y-3 max-h-[42vh] overflow-y-auto pr-1 mb-5"></div>
+            <div id="showdown-result" class="hidden p-4 rounded-2xl bg-spotify/15 border border-spotify/35 mb-5 animate-pop"></div>
+
+            <div class="flex flex-wrap justify-end gap-2.5">
+                <button id="btn-showdown-next-kids" onclick="Showdown.proceedToKidsStep()"
+                    class="hidden px-6 py-3 rounded-xl bg-mustard hover:brightness-110 text-ink font-display font-bold text-sm shadow-lg transition active:scale-95">
+                    Tipps einloggen → Kids-Auswahl ➔
+                </button>
+                <button id="btn-showdown-reveal" onclick="Showdown.reveal()"
+                    class="px-6 py-3 rounded-xl bg-coral hover:brightness-110 text-paper font-display font-bold text-sm shadow-lg transition active:scale-95">
+                    Auflösen
+                </button>
+                <button id="btn-showdown-continue" onclick="Showdown.close()"
+                    class="hidden px-6 py-3 rounded-xl bg-paper hover:bg-white text-ink font-display font-bold text-sm transition active:scale-95">
+                    Weiter spielen ➔
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================
+         MODAL 3: SPOTIFY PREMIUM, IPAD-CONNECT & SONG-POOLS
+         ======================================================= -->
+    <div id="spotify-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-surface border border-white/15 rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-pop my-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display font-bold text-xl text-paper flex items-center gap-2">
+                    <span id="spotify-modal-dot" class="text-mustard">●</span> Spotify Premium &amp; iPad
+                </h3>
+                <button onclick="UI.closeModal('spotify-modal')" class="text-paper/50 hover:text-paper text-xl font-bold px-2">✕</button>
+            </div>
+
+            <div id="spotify-status-box" class="p-4 rounded-2xl bg-table border border-white/10 text-sm text-paper/75 mb-4">
+                Aktuell läuft der sofort spielbare <strong class="text-paper">30-Sekunden Preview-Modus</strong>. Verbinde Spotify Premium für <strong class="text-paper">volle Songs ab 0:00</strong>.
+            </div>
+
+            <!-- iPad / Spotify Connect Geräte-Auswahl (sichtbar sobald eingeloggt) -->
+            <div id="spotify-connect-box" class="hidden mb-4 p-3.5 rounded-2xl bg-mustard/10 border border-mustard/30 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="text-[11px] font-bold text-mustard uppercase tracking-wider">
+                        Wiedergabe-Gerät (iPad / Lautsprecher)
+                    </div>
+                    <button onclick="SpotifyAuth.refreshDevices()"
+                        class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-paper text-[11px] font-bold transition">
+                        Geräte suchen
+                    </button>
+                </div>
+                <select id="select-spotify-device" onchange="SpotifyAuth.selectDevice(this.value)"
+                    class="w-full bg-table border border-white/15 rounded-xl px-3 py-2 text-xs font-semibold text-paper focus:outline-none focus:border-mustard">
+                    <option value="">Suche aktive Spotify-Geräte...</option>
+                </select>
+                <p id="spotify-ios-hint" class="text-[11px] text-paper/65 leading-snug">
+                    <strong class="text-paper">iPad-Tipp:</strong> Öffne kurz die normale Spotify-App auf dem iPad (oder starte Musik auf eurem WLAN-Lautsprecher), drücke dort kurz Play/Pause und tippe hier auf <em>Geräte suchen</em>.
+                </p>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-[11px] font-bold text-paper/50 uppercase tracking-wider mb-1.5">Spotify Client ID</label>
+                <input id="input-spotify-client-id" type="text" value="ab3c06d0206b48729f6a1fefa8b775ce"
+                    class="w-full bg-table border border-white/15 rounded-xl px-3.5 py-2.5 text-sm font-mono text-spotify focus:outline-none focus:border-spotify">
+            </div>
+
+            <div class="mb-4 p-3.5 rounded-2xl bg-spotify/10 border border-spotify/25">
+                <div class="text-[11px] font-bold text-spotify uppercase tracking-wider mb-1">
+                    Redirect URI fürs Spotify Dashboard
+                </div>
+                <div class="flex items-center gap-2">
+                    <input id="spotify-redirect-uri" type="text" readonly
+                        class="flex-1 bg-table border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-mono text-paper/80 focus:outline-none">
+                    <button onclick="SpotifyAuth.copyRedirectUri()"
+                        class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-paper text-xs font-bold shrink-0 transition">
+                        Kopieren
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-5 p-3.5 rounded-2xl bg-table border border-white/10 space-y-2.5">
+                <div class="text-[11px] font-bold text-paper/60 uppercase tracking-wider">Song-Pool (mit Spotify Premium)</div>
+                <select id="select-spotify-pool" onchange="SpotifyAuth.onPoolModeChange()"
+                    class="w-full bg-surface border border-white/15 rounded-xl px-3 py-2 text-xs font-semibold text-paper focus:outline-none focus:border-spotify">
+                    <option value="curated" selected>Kuratierte Familien-Liste (88 Top-Hits, geprüfte Jahre)</option>
+                    <option value="live">Spotify Live-Katalog (passend zum Geburtsjahr)</option>
+                    <option value="playlist">Eigene Spotify-Playlist importieren</option>
+                </select>
+                <div id="spotify-playlist-box" class="hidden space-y-2 pt-1">
+                    <div class="flex gap-2">
+                        <input id="input-spotify-playlist" type="text" placeholder="Spotify Playlist-Link oder ID..."
+                            class="flex-1 bg-surface border border-white/15 rounded-lg px-3 py-2 text-xs text-paper placeholder-paper/35 focus:outline-none focus:border-spotify">
+                        <button onclick="SpotifyAuth.loadPlaylist()"
+                            class="px-3 py-2 rounded-lg bg-spotify text-ink text-xs font-bold shrink-0 transition">
+                            Laden
+                        </button>
+                    </div>
+                    <div id="spotify-playlist-status" class="text-[11px] text-paper/50">
+                        In Spotify auf „Teilen → Playlist-Link kopieren“ tippen und hier einfügen.
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2">
+                <button id="btn-spotify-logout" onclick="SpotifyAuth.logout()" class="hidden px-4 py-2.5 rounded-xl bg-coral/15 hover:bg-coral/25 border border-coral/35 text-coral text-sm font-bold">
+                    Trennen
+                </button>
+                <button onclick="UI.closeModal('spotify-modal')" class="px-4 py-2.5 rounded-xl bg-surface2 hover:bg-white/15 text-paper text-sm font-semibold">
+                    Schließen
+                </button>
+                <button id="btn-spotify-login" onclick="SpotifyAuth.login()" class="px-5 py-2.5 rounded-xl bg-spotify hover:brightness-110 text-ink text-sm font-display font-bold shadow-lg shadow-spotify/20 transition active:scale-95">
+                    Mit Spotify verbinden
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================
+         MODAL 4: SPIELREGELN
+         ======================================================= -->
+    <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-surface border border-white/15 rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-pop">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display font-bold text-xl text-paper">Spielregeln</h3>
+                <button onclick="UI.closeModal('rules-modal')" class="text-paper/50 hover:text-paper text-xl font-bold px-2">✕</button>
+            </div>
+            <ul class="space-y-3 text-sm text-paper/75 leading-relaxed mb-5">
+                <li><strong class="text-paper">1. Geburtsjahr &amp; Teams:</strong> Jeder Platz bekommt Songs aus einer fairen Musik-Ära. In gemischten Teams (z. B. Kind + Erwachsener) wechselt das Spiel automatisch zwischen den Äras beider Partner!</li>
+                <li><strong class="text-paper">2. iPad-Bedienung:</strong> Alle Steuer-Buttons und die Punkteübersicht bleiben immer fest ausgerichtet. Optional kannst du nur die Jahresleiste für die Gegenseite um 180° spiegeln.</li>
+                <li><strong class="text-paper">3. Kids-Vorteil:</strong> Kinder bis 12 Jahre haben ±3 Jahre Toleranz (gemischte Teams mit Kind: ±1 Jahr) und dürfen den kostenlosen Kids-Tipp nutzen.</li>
+                <li><strong class="text-paper">4. Spoilerfreier Showdown:</strong> Erst stellen Erwachsene ihr Jahr per Regler ein, danach wählen die Kids aus 3 Jahreszahlen.</li>
+            </ul>
+            <div class="text-right">
+                <button onclick="UI.closeModal('rules-modal')" class="px-5 py-2.5 rounded-xl bg-paper text-ink text-sm font-display font-bold">
+                    Verstanden
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================
+         MODAL 5: BEENDEN BESTÄTIGEN
+         ======================================================= -->
+    <div id="confirm-exit-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-surface border border-white/15 rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop text-center">
+            <h3 class="font-display font-bold text-lg text-paper mb-2">Aktuelle Runde beenden?</h3>
+            <p class="text-sm text-paper/60 mb-5">Der aktuelle Spielfortschritt geht dabei verloren.</p>
+            <div class="flex gap-2.5 justify-center">
+                <button onclick="UI.closeModal('confirm-exit-modal')" class="flex-1 py-2.5 rounded-xl bg-surface2 hover:bg-white/15 text-paper text-sm font-semibold">
+                    Weiterspielen
+                </button>
+                <button onclick="Game.backToSetup()" class="flex-1 py-2.5 rounded-xl bg-coral hover:brightness-110 text-paper text-sm font-bold">
+                    Beenden
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================
+         * 1. KONSTANTEN: SITZPLÄTZE & JAHRZEHNT-FARBEN
+         * ============================================================
+         */
+        const CURRENT_YEAR = new Date().getFullYear();
+
+        const SEATS = {
+            bottom: { key: 'bottom', label: 'Hier',      arrow: '↓', deg: 0 },
+            top:    { key: 'top',    label: 'Gegenüber', arrow: '↑', deg: 180 },
+            left:   { key: 'left',   label: 'Hier',      arrow: '↓', deg: 0 },
+            right:  { key: 'right',  label: 'Gegenüber', arrow: '↑', deg: 180 }
+        };
+
+        function getDecadeColor(year) {
+            if (year < 1970) return '#B45309';
+            if (year < 1980) return '#EA580C';
+            if (year < 1990) return '#FF4F2B';
+            if (year < 2000) return '#0D9488';
+            if (year < 2010) return '#2563EB';
+            if (year < 2020) return '#DB2777';
+            return '#16A34A';
+        }
+
+        /**
+         * ============================================================
+         * 2. GEBURTSJAHR- & TEAM-LOGIK
+         * ============================================================
+         */
+        const AgeEngine = {
+            getProfile(birthYear) {
+                const yr = Math.min(CURRENT_YEAR - 4, Math.max(1930, parseInt(birthYear, 10) || 1985));
+                const age = CURRENT_YEAR - yr;
+
+                if (age <= 12) {
+                    return {
+                        birthYear: yr,
+                        age: age,
+                        tier: 'kids',
+                        label: `Kids (${age} J.)`,
+                        minYear: Math.max(2010, yr - 3),
+                        maxYear: CURRENT_YEAR,
+                        peakStart: yr + 2,
+                        peakEnd: CURRENT_YEAR,
+                        includeKidsClassics: true,
+                        includeEvergreens: false,
+                        tolerance: 3,
+                        hasHint: true,
+                        summary: `ca. ${Math.max(2010, yr - 3)}–Heute & Disney/Kids • ±3 J. Toleranz`
+                    };
+                } else if (age <= 22) {
+                    const minY = Math.max(1998, yr - 6);
+                    return {
+                        birthYear: yr,
+                        age: age,
+                        tier: 'teens',
+                        label: `Jung (${age} J.)`,
+                        minYear: minY,
+                        maxYear: CURRENT_YEAR,
+                        peakStart: yr + 8,
+                        peakEnd: CURRENT_YEAR,
+                        includeKidsClassics: false,
+                        includeEvergreens: true,
+                        tolerance: 0,
+                        hasHint: false,
+                        summary: `${minY}–Heute (+ bekannte Megahits)`
+                    };
+                } else if (age <= 54) {
+                    const minY = Math.max(1965, yr - 16);
+                    return {
+                        birthYear: yr,
+                        age: age,
+                        tier: 'parents',
+                        label: `Jg. ${yr}`,
+                        minYear: minY,
+                        maxYear: CURRENT_YEAR,
+                        peakStart: yr + 10,
+                        peakEnd: Math.min(CURRENT_YEAR, yr + 32),
+                        includeKidsClassics: false,
+                        includeEvergreens: true,
+                        tolerance: 0,
+                        hasHint: false,
+                        summary: `${minY}–Heute (Fokus ${yr + 10}–${Math.min(CURRENT_YEAR, yr + 32)})`
+                    };
+                } else {
+                    const minY = 1955;
+                    const maxY = Math.min(CURRENT_YEAR, yr + 48);
+                    return {
+                        birthYear: yr,
+                        age: age,
+                        tier: 'grandparents',
+                        label: `Jg. ${yr}`,
+                        minYear: minY,
+                        maxYear: maxY,
+                        peakStart: Math.max(1958, yr + 10),
+                        peakEnd: Math.min(maxY, yr + 35),
+                        includeKidsClassics: false,
+                        includeEvergreens: true,
+                        tolerance: 0,
+                        hasHint: false,
+                        summary: `${minY}–${maxY} & große Evergreens`
+                    };
+                }
+            },
+
+            getTeamProfile(members) {
+                const profiles = members.map(m => this.getProfile(m.birthYear));
+                if (profiles.length === 1) {
+                    return {
+                        ...profiles[0],
+                        isTeam: false,
+                        memberProfiles: profiles,
+                        allKids: profiles[0].tier === 'kids',
+                        hasKids: profiles[0].tier === 'kids'
+                    };
+                }
+
+                const allKids = profiles.every(p => p.tier === 'kids');
+                const hasKids = profiles.some(p => p.tier === 'kids');
+                const minYear = Math.min(...profiles.map(p => p.minYear));
+                const maxYear = Math.max(...profiles.map(p => p.maxYear));
+
+                return {
+                    isTeam: true,
+                    tier: allKids ? 'kids' : (hasKids ? 'mixed' : 'adults'),
+                    allKids,
+                    hasKids,
+                    label: allKids ? `Kids-Team (${members.length})` : (hasKids ? `Familien-Team (${members.length})` : `Team (${members.length})`),
+                    minYear,
+                    maxYear,
+                    peakStart: minYear,
+                    peakEnd: maxYear,
+                    tolerance: allKids ? 3 : (hasKids ? 1 : 0),
+                    hasHint: hasKids,
+                    memberProfiles: profiles,
+                    summary: allKids
+                        ? `Kids-Mix (${minYear}–Heute & Disney) • ±3 J. Toleranz`
+                        : (hasKids
+                            ? `Mix aus ${members.map(m => m.birthYear).join(' & ')} • ±1 J. Toleranz & Kids-Tipp`
+                            : `Mix aus ${members.map(m => m.birthYear).join(' & ')} (${minYear}–${maxYear})`)
+                };
+            }
+        };
+
+        /**
+         * ============================================================
+         * 3. SONG-KATALOG (1958–2024)
+         * ============================================================
+         */
+        const SONG_CATALOG = [
+            { title: "Johnny B. Goode", artist: "Chuck Berry", year: 1958, tags: ["evergreen"], query: "Chuck Berry Johnny B Goode" },
+            { title: "Stand by Me", artist: "Ben E. King", year: 1961, tags: ["evergreen"], query: "Ben E King Stand by Me" },
+            { title: "I Can't Get No Satisfaction", artist: "The Rolling Stones", year: 1965, tags: ["evergreen"], query: "Rolling Stones Satisfaction" },
+            { title: "Marmor, Stein und Eisen bricht", artist: "Drafi Deutscher", year: 1965, tags: ["deutsch", "classic"], query: "Drafi Deutscher Marmor Stein und Eisen bricht" },
+            { title: "Probier's mal mit Gemütlichkeit", artist: "Das Dschungelbuch", year: 1967, tags: ["kids", "evergreen"], query: "The Bare Necessities Jungle Book" },
+            { title: "What a Wonderful World", artist: "Louis Armstrong", year: 1967, tags: ["evergreen"], query: "Louis Armstrong What a Wonderful World" },
+            { title: "Respect", artist: "Aretha Franklin", year: 1967, tags: ["evergreen"], query: "Aretha Franklin Respect" },
+            { title: "Hey Jude", artist: "The Beatles", year: 1968, tags: ["evergreen"], query: "The Beatles Hey Jude" },
+            { title: "My Way", artist: "Frank Sinatra", year: 1969, tags: ["evergreen"], query: "Frank Sinatra My Way" },
+            { title: "Sweet Caroline", artist: "Neil Diamond", year: 1969, tags: ["evergreen", "showdown"], query: "Neil Diamond Sweet Caroline" },
+            { title: "Bridge Over Troubled Water", artist: "Simon & Garfunkel", year: 1970, tags: ["classic"], query: "Simon Garfunkel Bridge Over Troubled Water" },
+            { title: "Imagine", artist: "John Lennon", year: 1971, tags: ["evergreen"], query: "John Lennon Imagine" },
+            { title: "Country Roads", artist: "John Denver", year: 1971, tags: ["evergreen", "showdown"], query: "John Denver Take Me Home Country Roads" },
+            { title: "Griechischer Wein", artist: "Udo Jürgens", year: 1974, tags: ["deutsch", "evergreen"], query: "Udo Jürgens Griechischer Wein" },
+            { title: "Waterloo", artist: "ABBA", year: 1974, tags: ["evergreen"], query: "ABBA Waterloo" },
+            { title: "Über den Wolken", artist: "Reinhard Mey", year: 1974, tags: ["deutsch", "classic"], query: "Reinhard Mey Über den Wolken" },
+            { title: "Bohemian Rhapsody", artist: "Queen", year: 1975, tags: ["evergreen", "showdown"], query: "Queen Bohemian Rhapsody" },
+            { title: "Hotel California", artist: "Eagles", year: 1976, tags: ["evergreen"], query: "Eagles Hotel California" },
+            { title: "Dancing Queen", artist: "ABBA", year: 1976, tags: ["evergreen", "showdown"], query: "ABBA Dancing Queen" },
+            { title: "Stayin' Alive", artist: "Bee Gees", year: 1977, tags: ["evergreen"], query: "Bee Gees Stayin Alive" },
+            { title: "We Will Rock You", artist: "Queen", year: 1977, tags: ["evergreen", "showdown", "kids"], query: "Queen We Will Rock You" },
+            { title: "I Will Survive", artist: "Gloria Gaynor", year: 1978, tags: ["evergreen"], query: "Gloria Gaynor I Will Survive" },
+            { title: "YMCA", artist: "Village People", year: 1978, tags: ["evergreen", "showdown"], query: "Village People YMCA" },
+            { title: "Don't Stop Me Now", artist: "Queen", year: 1978, tags: ["evergreen", "showdown"], query: "Queen Don't Stop Me Now" },
+            { title: "Skandal im Sperrbezirk", artist: "Spider Murphy Gang", year: 1981, tags: ["deutsch", "classic"], query: "Spider Murphy Gang Skandal im Sperrbezirk" },
+            { title: "Major Tom (Völlig losgelöst)", artist: "Peter Schilling", year: 1982, tags: ["deutsch", "evergreen"], query: "Peter Schilling Major Tom" },
+            { title: "Eye of the Tiger", artist: "Survivor", year: 1982, tags: ["evergreen", "showdown"], query: "Survivor Eye of the Tiger" },
+            { title: "Africa", artist: "Toto", year: 1982, tags: ["evergreen", "showdown"], query: "Toto Africa" },
+            { title: "99 Luftballons", artist: "Nena", year: 1983, tags: ["deutsch", "evergreen", "showdown"], query: "Nena 99 Luftballons" },
+            { title: "Billie Jean", artist: "Michael Jackson", year: 1983, tags: ["evergreen"], query: "Michael Jackson Billie Jean" },
+            { title: "Sweet Dreams (Are Made of This)", artist: "Eurythmics", year: 1983, tags: ["evergreen"], query: "Eurythmics Sweet Dreams" },
+            { title: "Männer", artist: "Herbert Grönemeyer", year: 1984, tags: ["deutsch"], query: "Herbert Grönemeyer Männer" },
+            { title: "Take On Me", artist: "a-ha", year: 1985, tags: ["evergreen"], query: "a-ha Take On Me" },
+            { title: "Livin' on a Prayer", artist: "Bon Jovi", year: 1986, tags: ["evergreen"], query: "Bon Jovi Livin on a Prayer" },
+            { title: "I Wanna Dance with Somebody", artist: "Whitney Houston", year: 1987, tags: ["evergreen", "showdown"], query: "Whitney Houston I Wanna Dance with Somebody" },
+            { title: "Simply the Best", artist: "Tina Turner", year: 1989, tags: ["evergreen"], query: "Tina Turner The Best" },
+            { title: "Smells Like Teen Spirit", artist: "Nirvana", year: 1991, tags: ["rock"], query: "Nirvana Smells Like Teen Spirit" },
+            { title: "Rhythm Is a Dancer", artist: "SNAP!", year: 1992, tags: ["dance"], query: "SNAP Rhythm Is a Dancer" },
+            { title: "Schrei nach Liebe", artist: "Die Ärzte", year: 1993, tags: ["deutsch", "rock"], query: "Die Ärzte Schrei nach Liebe" },
+            { title: "Hakuna Matata", artist: "Der König der Löwen", year: 1994, tags: ["kids", "evergreen"], query: "Hakuna Matata Lion King" },
+            { title: "Wonderwall", artist: "Oasis", year: 1995, tags: ["rock", "evergreen"], query: "Oasis Wonderwall" },
+            { title: "Macarena", artist: "Los del Río", year: 1995, tags: ["showdown", "pop"], query: "Los del Rio Macarena" },
+            { title: "Wannabe", artist: "Spice Girls", year: 1996, tags: ["pop"], query: "Spice Girls Wannabe" },
+            { title: "Angels", artist: "Robbie Williams", year: 1997, tags: ["pop", "evergreen"], query: "Robbie Williams Angels" },
+            { title: "...Baby One More Time", artist: "Britney Spears", year: 1998, tags: ["pop"], query: "Britney Spears Baby One More Time" },
+            { title: "I Want It That Way", artist: "Backstreet Boys", year: 1999, tags: ["pop", "evergreen"], query: "Backstreet Boys I Want It That Way" },
+            { title: "MFG", artist: "Die Fantastischen Vier", year: 1999, tags: ["deutsch"], query: "Die Fantastischen Vier MFG" },
+            { title: "All Star", artist: "Smash Mouth", year: 1999, tags: ["kids", "showdown"], query: "Smash Mouth All Star" },
+            { title: "Lose Yourself", artist: "Eminem", year: 2002, tags: ["hiphop", "evergreen"], query: "Eminem Lose Yourself" },
+            { title: "Mr. Brightside", artist: "The Killers", year: 2003, tags: ["rock"], query: "The Killers Mr Brightside" },
+            { title: "Seven Nation Army", artist: "The White Stripes", year: 2003, tags: ["rock", "evergreen"], query: "The White Stripes Seven Nation Army" },
+            { title: "Crazy", artist: "Gnarls Barkley", year: 2006, tags: ["pop"], query: "Gnarls Barkley Crazy" },
+            { title: "Viva La Vida", artist: "Coldplay", year: 2008, tags: ["pop", "evergreen"], query: "Coldplay Viva La Vida" },
+            { title: "Poker Face", artist: "Lady Gaga", year: 2008, tags: ["pop"], query: "Lady Gaga Poker Face" },
+            { title: "I Gotta Feeling", artist: "Black Eyed Peas", year: 2009, tags: ["pop", "showdown"], query: "Black Eyed Peas I Gotta Feeling" },
+            { title: "Waka Waka", artist: "Shakira", year: 2010, tags: ["kids", "pop", "showdown"], query: "Shakira Waka Waka" },
+            { title: "Rolling in the Deep", artist: "Adele", year: 2010, tags: ["pop"], query: "Adele Rolling in the Deep" },
+            { title: "Somebody That I Used to Know", artist: "Gotye", year: 2011, tags: ["pop"], query: "Gotye Somebody That I Used to Know" },
+            { title: "Tage wie diese", artist: "Die Toten Hosen", year: 2012, tags: ["deutsch", "evergreen"], query: "Die Toten Hosen Tage wie diese" },
+            { title: "Einmal um die Welt", artist: "Cro", year: 2012, tags: ["deutsch", "pop"], query: "Cro Einmal um die Welt" },
+            { title: "Gangnam Style", artist: "PSY", year: 2012, tags: ["kids", "showdown"], query: "PSY Gangnam Style" },
+            { title: "Let It Go", artist: "Idina Menzel", year: 2013, tags: ["kids", "showdown"], query: "Idina Menzel Let It Go Frozen" },
+            { title: "Happy", artist: "Pharrell Williams", year: 2013, tags: ["kids", "pop"], query: "Pharrell Williams Happy" },
+            { title: "Roar", artist: "Katy Perry", year: 2013, tags: ["kids", "pop"], query: "Katy Perry Roar" },
+            { title: "Wake Me Up", artist: "Avicii", year: 2013, tags: ["pop", "dance"], query: "Avicii Wake Me Up" },
+            { title: "Atemlos durch die Nacht", artist: "Helene Fischer", year: 2013, tags: ["deutsch", "showdown"], query: "Helene Fischer Atemlos durch die Nacht" },
+            { title: "Shake It Off", artist: "Taylor Swift", year: 2014, tags: ["kids", "pop"], query: "Taylor Swift Shake It Off" },
+            { title: "Uptown Funk", artist: "Mark Ronson feat. Bruno Mars", year: 2014, tags: ["kids", "pop", "showdown"], query: "Mark Ronson Uptown Funk" },
+            { title: "Auf uns", artist: "Andreas Bourani", year: 2014, tags: ["deutsch", "pop"], query: "Andreas Bourani Auf uns" },
+            { title: "Astronaut", artist: "Sido feat. Andreas Bourani", year: 2015, tags: ["kids", "deutsch"], query: "Sido Andreas Bourani Astronaut" },
+            { title: "Ich bin bereit (Vaiana)", artist: "Debby Van Dooren", year: 2016, tags: ["kids"], query: "How Far I'll Go Auli'i Cravalho Moana" },
+            { title: "Can't Stop the Feeling!", artist: "Justin Timberlake", year: 2016, tags: ["kids", "pop"], query: "Justin Timberlake Can't Stop the Feeling" },
+            { title: "Chöre", artist: "Mark Forster", year: 2016, tags: ["kids", "deutsch"], query: "Mark Forster Chöre" },
+            { title: "Try Everything", artist: "Shakira", year: 2016, tags: ["kids"], query: "Shakira Try Everything Zootopia" },
+            { title: "Shape of You", artist: "Ed Sheeran", year: 2017, tags: ["pop"], query: "Ed Sheeran Shape of You" },
+            { title: "Despacito", artist: "Luis Fonsi feat. Daddy Yankee", year: 2017, tags: ["pop"], query: "Luis Fonsi Despacito" },
+            { title: "Dance Monkey", artist: "Tones and I", year: 2019, tags: ["kids", "pop"], query: "Tones and I Dance Monkey" },
+            { title: "Blinding Lights", artist: "The Weeknd", year: 2019, tags: ["pop", "showdown"], query: "The Weeknd Blinding Lights" },
+            { title: "Bad Guy", artist: "Billie Eilish", year: 2019, tags: ["pop"], query: "Billie Eilish bad guy" },
+            { title: "Roller", artist: "Apache 207", year: 2019, tags: ["deutsch", "pop"], query: "Apache 207 Roller" },
+            { title: "Watermelon Sugar", artist: "Harry Styles", year: 2019, tags: ["pop"], query: "Harry Styles Watermelon Sugar" },
+            { title: "Levitating", artist: "Dua Lipa", year: 2020, tags: ["pop"], query: "Dua Lipa Levitating" },
+            { title: "We Don't Talk About Bruno", artist: "Encanto Cast", year: 2021, tags: ["kids"], query: "We Don't Talk About Bruno Encanto" },
+            { title: "As It Was", artist: "Harry Styles", year: 2022, tags: ["pop"], query: "Harry Styles As It Was" },
+            { title: "Anti-Hero", artist: "Taylor Swift", year: 2022, tags: ["pop"], query: "Taylor Swift Anti-Hero" },
+            { title: "Flowers", artist: "Miley Cyrus", year: 2023, tags: ["kids", "pop"], query: "Miley Cyrus Flowers" },
+            { title: "Komet", artist: "Udo Lindenberg & Apache 207", year: 2023, tags: ["kids", "deutsch", "showdown"], query: "Udo Lindenberg Apache 207 Komet" },
+            { title: "Espresso", artist: "Sabrina Carpenter", year: 2024, tags: ["pop"], query: "Sabrina Carpenter Espresso" },
+            { title: "APT.", artist: "ROSÉ & Bruno Mars", year: 2024, tags: ["kids", "pop"], query: "ROSE Bruno Mars APT" }
+        ];
+
+        /**
+         * ============================================================
+         * 4. UI HELPER, STORAGE & SOUNDEFFEKTE
+         * ============================================================
+         */
+        const UI = {
+            toastTimer: null,
+
+            showScreen(name) {
+                ['setup', 'game', 'winner'].forEach(s => {
+                    const el = document.getElementById(`screen-${s}`);
+                    if (el) el.classList.toggle('hidden', s !== name);
+                });
+            },
+
+            openModal(id) {
+                document.getElementById(id)?.classList.remove('hidden');
+                if (id === 'spotify-modal' && SpotifyAuth.accessToken) {
+                    SpotifyAuth.refreshDevices();
+                }
+            },
+
+            closeModal(id) {
+                document.getElementById(id)?.classList.add('hidden');
+            },
+
+            toast(msg) {
+                const el = document.getElementById('toast');
+                const txt = document.getElementById('toast-text');
+                if (!el || !txt) return;
+                txt.textContent = msg;
+                el.classList.remove('opacity-0', 'translate-y-3');
+                el.classList.add('opacity-100', 'translate-y-0');
+                clearTimeout(this.toastTimer);
+                this.toastTimer = setTimeout(() => {
+                    el.classList.add('opacity-0', 'translate-y-3');
+                    el.classList.remove('opacity-100', 'translate-y-0');
+                }, 2800);
+            },
+
+            escapeHtml(str) {
+                const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+                return String(str).replace(/[&<>"']/g, m => map[m]);
+            }
+        };
+
+        const SafeStorage = {
+            get(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } },
+            set(key, val) { try { window.localStorage.setItem(key, val); } catch (e) {} },
+            remove(key) { try { window.localStorage.removeItem(key); } catch (e) {} }
+        };
+
+        const SoundFX = {
+            synth: null,
+            ensureReady() {
+                try {
+                    if (typeof Tone === 'undefined') return false;
+                    if (Tone.context.state !== 'running') Tone.start();
+                    if (!this.synth) {
+                        this.synth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: 'triangle' },
+                            envelope: { attack: 0.02, decay: 0.14, sustain: 0.08, release: 0.35 }
+                        }).toDestination();
+                        this.synth.volume.value = -10;
+                    }
+                    return true;
+                } catch (e) { return false; }
+            },
+            playCorrect() {
+                if (!this.ensureReady()) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease('C5', '16n', now);
+                this.synth.triggerAttackRelease('E5', '16n', now + 0.08);
+                this.synth.triggerAttackRelease('G5', '8n', now + 0.16);
+            },
+            playWrong() {
+                if (!this.ensureReady()) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease('E3', '8n', now);
+                this.synth.triggerAttackRelease('C3', '4n', now + 0.14);
+            },
+            playWin() {
+                if (!this.ensureReady()) return;
+                const now = Tone.now();
+                ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => this.synth.triggerAttackRelease(n, '8n', now + i * 0.1));
+            },
+            playShowdown() {
+                if (!this.ensureReady()) return;
+                const now = Tone.now();
+                ['G4', 'A4', 'B4', 'D5'].forEach((n, i) => this.synth.triggerAttackRelease(n, '16n', now + i * 0.07));
+            }
+        };
+
+        /**
+         * ============================================================
+         * 5. SPOTIFY PREMIUM AUTH (PKCE), WEB PLAYBACK SDK & IPAD CONNECT
+         * ============================================================
+         */
+        const SpotifyAuth = {
+            DEFAULT_CLIENT_ID: 'ab3c06d0206b48729f6a1fefa8b775ce',
+            SCOPES: 'streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state playlist-read-private playlist-read-collaborative',
+            accessToken: null,
+            player: null,
+            sdkDeviceId: null,
+            selectedDeviceId: null,
+            selectedDeviceName: '',
+            devices: [],
+            sdkReady: false,
+            poolMode: 'curated',
+            customPlaylistSongs: [],
+            customPlaylistName: '',
+
+            isIOS() {
+                return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            },
+
+            getClientId() {
+                const input = document.getElementById('input-spotify-client-id');
+                return (input && input.value.trim()) || SafeStorage.get('fh_spotify_client_id') || this.DEFAULT_CLIENT_ID;
+            },
+
+            getRedirectUri() {
+                return window.location.origin + window.location.pathname;
+            },
+
+            getActiveDeviceId() {
+                return this.selectedDeviceId || this.sdkDeviceId;
+            },
+
+            isUsingLocalSdk() {
+                const id = this.getActiveDeviceId();
+                return Boolean(id && id === this.sdkDeviceId && this.player);
+            },
+
+            isReady() {
+                return Boolean(this.accessToken && this.getActiveDeviceId());
+            },
+
+            async init() {
+                const savedId = SafeStorage.get('fh_spotify_client_id') || this.DEFAULT_CLIENT_ID;
+                const idInput = document.getElementById('input-spotify-client-id');
+                if (idInput) idInput.value = savedId;
+
+                const uriInput = document.getElementById('spotify-redirect-uri');
+                if (uriInput) uriInput.value = this.getRedirectUri();
+
+                const params = new URLSearchParams(window.location.search);
+                const code = params.get('code');
+                if (code) {
+                    await this.exchangeCodeForToken(code);
+                    try { window.history.replaceState({}, document.title, this.getRedirectUri()); } catch (e) {}
+                } else {
+                    const storedToken = SafeStorage.get('fh_spotify_token');
+                    const expiresAt = parseInt(SafeStorage.get('fh_spotify_expires') || '0', 10);
+                    if (storedToken && Date.now() < expiresAt) {
+                        this.accessToken = storedToken;
+                        this.onAuthenticated();
+                    }
+                }
+                this.updateStatusUI();
+            },
+
+            onAuthenticated() {
+                // Auf Desktop/Android Browser-Player starten; auf iPad/iPhone direkt Connect-Geräte laden
+                if (!this.isIOS()) {
+                    this.initWebPlayer();
+                }
+                this.refreshDevices();
+            },
+
+            generateRandomString(length) {
+                const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+                let result = '';
+                const values = new Uint8Array(length);
+                window.crypto.getRandomValues(values);
+                for (let i = 0; i < length; i++) result += chars[values[i] % chars.length];
+                return result;
+            },
+
+            async sha256(plain) {
+                return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(plain));
+            },
+
+            base64encode(input) {
+                return btoa(String.fromCharCode(...new Uint8Array(input)))
+                    .replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+            },
+
+            async login() {
+                const clientId = this.getClientId();
+                if (!clientId) {
+                    UI.toast('Bitte zuerst eine Spotify Client ID eintragen.');
+                    return;
+                }
+                SafeStorage.set('fh_spotify_client_id', clientId);
+                const codeVerifier = this.generateRandomString(64);
+                SafeStorage.set('fh_spotify_verifier', codeVerifier);
+                const codeChallenge = this.base64encode(await this.sha256(codeVerifier));
+
+                const params = new URLSearchParams({
+                    response_type: 'code',
+                    client_id: clientId,
+                    scope: this.SCOPES,
+                    code_challenge_method: 'S256',
+                    code_challenge: codeChallenge,
+                    redirect_uri: this.getRedirectUri()
+                });
+                window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;
+            },
+
+            async exchangeCodeForToken(code) {
+                const clientId = this.getClientId();
+                const verifier = SafeStorage.get('fh_spotify_verifier');
+                if (!clientId || !verifier) return;
+
+                try {
+                    const resp = await fetch('https://accounts.spotify.com/api/token', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: new URLSearchParams({
+                            client_id: clientId,
+                            grant_type: 'authorization_code',
+                            code: code,
+                            redirect_uri: this.getRedirectUri(),
+                            code_verifier: verifier
+                        })
+                    });
+                    const data = await resp.json();
+                    if (data.access_token) {
+                        this.accessToken = data.access_token;
+                        SafeStorage.set('fh_spotify_token', data.access_token);
+                        SafeStorage.set('fh_spotify_expires', String(Date.now() + ((data.expires_in || 3600) - 60) * 1000));
+                        UI.toast('Mit Spotify Premium verbunden!');
+                        this.onAuthenticated();
+                    } else {
+                        UI.toast('Spotify-Login fehlgeschlagen – Redirect URI prüfen.');
+                    }
+                } catch (e) {
+                    UI.toast('Fehler beim Spotify Token-Austausch.');
+                }
+            },
+
+            initWebPlayer() {
+                if (!this.accessToken || !window.Spotify || this.player) return;
+
+                this.player = new window.Spotify.Player({
+                    name: 'Familien-Hitster Browser',
+                    getOAuthToken: cb => cb(this.accessToken),
+                    volume: 0.85
+                });
+
+                this.player.addListener('ready', ({ device_id }) => {
+                    this.sdkDeviceId = device_id;
+                    if (!this.selectedDeviceId) {
+                        this.selectedDeviceId = device_id;
+                        this.selectedDeviceName = 'Dieser Browser';
+                    }
+                    this.updateStatusUI();
+                    this.refreshDevices();
+                    UI.toast('Spotify Player bereit – volle Songs ab 0:00 aktiv!');
+                });
+
+                this.player.addListener('not_ready', () => {
+                    this.sdkDeviceId = null;
+                    this.updateStatusUI();
+                });
+
+                this.player.addListener('player_state_changed', state => {
+                    if (state && this.isUsingLocalSdk()) AudioEngine.onSpotifyStateChanged(state);
+                });
+
+                this.player.addListener('authentication_error', () => {
+                    this.logout();
+                    UI.toast('Spotify-Sitzung abgelaufen – bitte neu verbinden.');
+                });
+
+                this.player.connect();
+            },
+
+            async refreshDevices() {
+                if (!this.accessToken) return;
+                try {
+                    const resp = await fetch('https://api.spotify.com/v1/me/player/devices', {
+                        headers: { Authorization: `Bearer ${this.accessToken}` }
+                    });
+                    if (!resp.ok) return;
+                    const data = await resp.json();
+                    this.devices = data.devices || [];
+
+                    // Falls noch kein Gerät gewählt ist, automatisch das aktive oder erste verfügbare nehmen (super fürs iPad!)
+                    if (!this.selectedDeviceId && this.devices.length > 0) {
+                        const preferred = this.devices.find(d => d.is_active) || this.devices[0];
+                        this.selectedDeviceId = preferred.id;
+                        this.selectedDeviceName = preferred.name;
+                    }
+
+                    this.renderDeviceDropdown();
+                    this.updateStatusUI();
+                } catch (e) {}
+            },
+
+            renderDeviceDropdown() {
+                const sel = document.getElementById('select-spotify-device');
+                if (!sel) return;
+                const opts = [];
+
+                if (this.sdkDeviceId && !this.devices.some(d => d.id === this.sdkDeviceId)) {
+                    opts.push(`<option value="${this.sdkDeviceId}" ${this.selectedDeviceId === this.sdkDeviceId ? 'selected' : ''}>Dieser Browser (Web Player)</option>`);
+                }
+
+                this.devices.forEach(d => {
+                    const activeTag = d.is_active ? ' • aktiv' : '';
+                    opts.push(`<option value="${d.id}" ${this.selectedDeviceId === d.id ? 'selected' : ''}>${UI.escapeHtml(d.name)} (${d.type}${activeTag})</option>`);
+                });
+
+                if (opts.length === 0) {
+                    opts.push('<option value="">Kein aktives Gerät – kurz Spotify-App öffnen &amp; hier neu suchen</option>');
+                }
+                sel.innerHTML = opts.join('');
+            },
+
+            selectDevice(deviceId) {
+                if (!deviceId) return;
+                this.selectedDeviceId = deviceId;
+                const found = this.devices.find(d => d.id === deviceId);
+                this.selectedDeviceName = found ? found.name : 'Dieser Browser';
+                this.updateStatusUI();
+                UI.toast(`Wiedergabe über: ${this.selectedDeviceName}`);
+            },
+
+            async searchTrackUri(query) {
+                if (!this.accessToken) return null;
+                try {
+                    const resp = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(query)}&type=track&market=DE&limit=1`, {
+                        headers: { Authorization: `Bearer ${this.accessToken}` }
+                    });
+                    if (!resp.ok) return null;
+                    const data = await resp.json();
+                    return data.tracks?.items?.[0]?.uri || null;
+                } catch (e) { return null; }
+            },
+
+            async playUri(uri, positionMs = 0) {
+                const deviceId = this.getActiveDeviceId();
+                if (!this.accessToken || !deviceId || !uri) return false;
+                try {
+                    const resp = await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(deviceId)}`, {
+                        method: 'PUT',
+                        headers: {
+                            Authorization: `Bearer ${this.accessToken}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ uris: [uri], position_ms: positionMs })
+                    });
+                    return resp.ok;
+                } catch (e) { return false; }
+            },
+
+            async resumePlayback() {
+                const deviceId = this.getActiveDeviceId();
+                if (!this.accessToken || !deviceId) return false;
+                if (this.isUsingLocalSdk()) {
+                    try { await this.player.resume(); return true; } catch (e) {}
+                }
+                try {
+                    const resp = await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(deviceId)}`, {
+                        method: 'PUT',
+                        headers: { Authorization: `Bearer ${this.accessToken}` }
+                    });
+                    return resp.ok;
+                } catch (e) { return false; }
+            },
+
+            async pausePlayback() {
+                const deviceId = this.getActiveDeviceId();
+                if (!this.accessToken || !deviceId) return;
+                if (this.isUsingLocalSdk()) {
+                    try { await this.player.pause(); return; } catch (e) {}
+                }
+                try {
+                    await fetch(`https://api.spotify.com/v1/me/player/pause?device_id=${encodeURIComponent(deviceId)}`, {
+                        method: 'PUT',
+                        headers: { Authorization: `Bearer ${this.accessToken}` }
+                    });
+                } catch (e) {}
+            },
+
+            onPoolModeChange() {
+                const sel = document.getElementById('select-spotify-pool');
+                const box = document.getElementById('spotify-playlist-box');
+                this.poolMode = sel ? sel.value : 'curated';
+                if (box) box.classList.toggle('hidden', this.poolMode !== 'playlist');
+                this.updatePoolBadge();
+            },
+
+            updatePoolBadge() {
+                const info = document.getElementById('setup-pool-info');
+                if (!info) return;
+                if (this.poolMode === 'playlist' && this.customPlaylistSongs.length > 0) {
+                    info.innerHTML = `Aktiver Song-Pool: <strong class="text-paper">${UI.escapeHtml(this.customPlaylistName)} (${this.customPlaylistSongs.length} Songs)</strong>`;
+                } else if (this.poolMode === 'live' && this.isReady()) {
+                    info.innerHTML = `Aktiver Song-Pool: <strong class="text-paper">Spotify Live-Katalog (nach Geburtsjahr)</strong>`;
+                } else {
+                    info.innerHTML = `Aktiver Song-Pool: <strong class="text-paper">${SONG_CATALOG.length} kuratierte Familien-Hits (1958–2024)</strong>`;
+                }
+            },
+
+            async loadPlaylist() {
+                const input = document.getElementById('input-spotify-playlist');
+                const statusEl = document.getElementById('spotify-playlist-status');
+                if (!input || !input.value.trim()) {
+                    UI.toast('Bitte einen Playlist-Link einfügen.');
+                    return;
+                }
+                if (!this.accessToken) {
+                    UI.toast('Bitte zuerst mit Spotify verbinden.');
+                    return;
+                }
+
+                const raw = input.value.trim();
+                const match = raw.match(/playlist\/([a-zA-Z0-9]+)/);
+                const playlistId = match ? match[1] : raw.split('?')[0];
+
+                if (statusEl) statusEl.textContent = 'Lade Songs aus deiner Playlist...';
+                try {
+                    const resp = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}?fields=name,tracks.items(track(name,uri,artists(name),album(release_date,name)))`, {
+                        headers: { Authorization: `Bearer ${this.accessToken}` }
+                    });
+                    if (!resp.ok) {
+                        if (statusEl) statusEl.textContent = 'Playlist nicht gefunden oder privat.';
+                        return;
+                    }
+                    const data = await resp.json();
+                    const parsed = [];
+                    (data.tracks?.items || []).forEach(item => {
+                        const t = item?.track;
+                        if (!t || !t.uri || !t.album?.release_date) return;
+                        const year = parseInt(t.album.release_date.slice(0, 4), 10);
+                        if (!year || year < 1940 || year > CURRENT_YEAR) return;
+                        parsed.push({
+                            title: t.name,
+                            artist: (t.artists || []).map(a => a.name).join(', '),
+                            year,
+                            spotifyUri: t.uri,
+                            tags: ['playlist'],
+                            query: `${t.artists?.[0]?.name || ''} ${t.name}`
+                        });
+                    });
+                    if (parsed.length < 5) {
+                        if (statusEl) statusEl.textContent = 'Zu wenige gültige Songs gefunden.';
+                        return;
+                    }
+                    this.customPlaylistSongs = parsed;
+                    this.customPlaylistName = data.name || 'Eigene Playlist';
+                    if (statusEl) statusEl.textContent = `„${this.customPlaylistName}“ geladen (${parsed.length} Songs bereit).`;
+                    this.updatePoolBadge();
+                    UI.toast(`${parsed.length} Songs aus „${this.customPlaylistName}“ geladen!`);
+                } catch (e) {
+                    if (statusEl) statusEl.textContent = 'Fehler beim Laden der Playlist.';
+                }
+            },
+
+            async searchLiveSongForProfile(profile, usedKeys) {
+                if (!this.accessToken) return null;
+                const targetYear = Math.floor(Math.random() * (profile.maxYear - profile.minYear + 1)) + profile.minYear;
+                try {
+                    const resp = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(`year:${targetYear}`)}&type=track&market=DE&limit=20`, {
+                        headers: { Authorization: `Bearer ${this.accessToken}` }
+                    });
+                    if (!resp.ok) return null;
+                    const data = await resp.json();
+                    const clean = (data.tracks?.items || []).filter(t => {
+                        if (!t || !t.uri || !t.album?.release_date) return false;
+                        const alb = (t.album.name || '').toLowerCase();
+                        if (alb.includes('greatest hits') || alb.includes('best of') || alb.includes('remaster') || alb.includes('compilation')) return false;
+                        const y = parseInt(t.album.release_date.slice(0, 4), 10);
+                        return y === targetYear && !usedKeys.has(`${y}|${t.name}`);
+                    });
+                    const chosen = clean[Math.floor(Math.random() * clean.length)];
+                    if (!chosen) return null;
+                    return {
+                        title: chosen.name,
+                        artist: (chosen.artists || []).map(a => a.name).join(', '),
+                        year: targetYear,
+                        spotifyUri: chosen.uri,
+                        tags: ['live'],
+                        query: `${chosen.artists?.[0]?.name || ''} ${chosen.name}`
+                    };
+                } catch (e) { return null; }
+            },
+
+            logout() {
+                if (this.player) { try { this.player.disconnect(); } catch (e) {} this.player = null; }
+                this.accessToken = null;
+                this.sdkDeviceId = null;
+                this.selectedDeviceId = null;
+                this.selectedDeviceName = '';
+                this.devices = [];
+                SafeStorage.remove('fh_spotify_token');
+                SafeStorage.remove('fh_spotify_expires');
+                this.updateStatusUI();
+                UI.toast('Spotify getrennt (Preview-Modus aktiv).');
+            },
+
+            copyRedirectUri() {
+                const input = document.getElementById('spotify-redirect-uri');
+                if (!input) return;
+                input.select();
+                input.setSelectionRange(0, 99999);
+                try {
+                    document.execCommand('copy');
+                    UI.toast('Redirect URI kopiert!');
+                } catch (e) {
+                    UI.toast('Bitte URI manuell kopieren.');
+                }
+            },
+
+            updateStatusUI() {
+                const dot = document.getElementById('spotify-dot');
+                const modalDot = document.getElementById('spotify-modal-dot');
+                const label = document.getElementById('spotify-label');
+                const box = document.getElementById('spotify-status-box');
+                const connectBox = document.getElementById('spotify-connect-box');
+                const btnLogin = document.getElementById('btn-spotify-login');
+                const btnLogout = document.getElementById('btn-spotify-logout');
+
+                if (this.isReady()) {
+                    const devName = this.selectedDeviceName || 'Spotify';
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-spotify';
+                    if (modalDot) modalDot.className = 'text-spotify';
+                    if (label) label.textContent = `Spotify: ${devName}`;
+                    if (box) box.innerHTML = `<strong class="text-spotify">Spotify Premium aktiv!</strong> Volle Songs starten ab 0:00 über <strong class="text-paper">${UI.escapeHtml(devName)}</strong>.`;
+                    connectBox?.classList.remove('hidden');
+                    btnLogin?.classList.add('hidden');
+                    btnLogout?.classList.remove('hidden');
+                } else if (this.accessToken) {
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-mustard animate-pulse';
+                    if (modalDot) modalDot.className = 'text-mustard';
+                    if (label) label.textContent = 'Gerät wählen';
+                    if (box) box.innerHTML = this.isIOS()
+                        ? '<strong class="text-mustard">iPad/iPhone erkannt:</strong> Öffne kurz die normale Spotify-App, drücke dort kurz Play/Pause und tippe unten auf <em>Geräte suchen</em>!'
+                        : 'Verbinde Spotify Player oder wähle unten ein Spotify-Connect-Gerät.';
+                    connectBox?.classList.remove('hidden');
+                    btnLogin?.classList.add('hidden');
+                    btnLogout?.classList.remove('hidden');
+                } else {
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-mustard animate-pulse';
+                    if (modalDot) modalDot.className = 'text-mustard';
+                    if (label) label.textContent = 'Preview-Modus';
+                    if (box) box.innerHTML = 'Aktuell läuft der <strong class="text-paper">30-Sekunden Preview-Modus</strong>. Verbinde Spotify Premium für <strong class="text-paper">volle Songs ab 0:00</strong> (inkl. iPad-Connect).';
+                    connectBox?.classList.add('hidden');
+                    btnLogin?.classList.remove('hidden');
+                    btnLogout?.classList.add('hidden');
+                }
+                this.updatePoolBadge();
+            }
+        };
+
+        window.onSpotifyWebPlaybackSDKReady = function () {
+            SpotifyAuth.sdkReady = true;
+            if (SpotifyAuth.accessToken && !SpotifyAuth.isIOS()) SpotifyAuth.initWebPlayer();
+        };
+
+        /**
+         * ============================================================
+         * 6. AUDIO-ENGINE (SPOTIFY SDK + IPAD CONNECT + ITUNES FALLBACK)
+         * ============================================================
+         */
+        const AudioEngine = {
+            audioEl: null,
+            mode: 'preview',
+            isPlaying: false,
+            currentSong: null,
+            currentSpotifyUri: null,
+            currentPreviewUrl: null,
+            hasStartedCurrentSong: false,
+            loadRequestId: 0,
+            isShowdownContext: false,
+            spotifyProgressTimer: null,
+            spotifyPositionMs: 0,
+            spotifyDurationMs: 180000,
+
+            init() {
+                this.audioEl = document.getElementById('preview-audio');
+                if (!this.audioEl) return;
+
+                this.audioEl.addEventListener('timeupdate', () => {
+                    if (this.mode !== 'preview' || !this.audioEl.duration) return;
+                    this.updateProgressUI(Math.min(100, (this.audioEl.currentTime / this.audioEl.duration) * 100));
+                });
+
+                this.audioEl.addEventListener('ended', () => {
+                    this.isPlaying = false;
+                    this.updatePlayUI();
+                    this.setStatus('Hörprobe beendet – tippe Play zum nochmal hören');
+                });
+            },
+
+            async loadSong(song, isShowdown = false, autoPlay = false) {
+                this.stop();
+                const reqId = ++this.loadRequestId;
+                this.currentSong = song;
+                this.currentSpotifyUri = null;
+                this.currentPreviewUrl = null;
+                this.hasStartedCurrentSong = false;
+                this.isShowdownContext = isShowdown;
+                this.updateProgressUI(0);
+                this.setStatus('Suche geheimen Song...');
+
+                if (SpotifyAuth.isReady()) {
+                    const uri = song.spotifyUri || await SpotifyAuth.searchTrackUri(song.query || `${song.artist} ${song.title}`);
+                    if (reqId !== this.loadRequestId) return;
+                    if (uri) {
+                        this.mode = 'spotify';
+                        this.currentSpotifyUri = uri;
+                        if (autoPlay) {
+                            await this.startCurrentTrackFromBeginning();
+                        } else {
+                            this.setStatus('Voller Song ab 0:00 bereit (Spotify) – tippe Play');
+                        }
+                        return;
+                    }
+                }
+
+                this.mode = 'preview';
+                try {
+                    const resp = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(song.query || `${song.artist} ${song.title}`)}&media=music&entity=song&limit=3`);
+                    const data = await resp.json();
+                    if (reqId !== this.loadRequestId) return;
+                    const match = (data.results || []).find(r => r.previewUrl);
+                    if (match?.previewUrl) {
+                        this.currentPreviewUrl = match.previewUrl;
+                        this.audioEl.src = match.previewUrl;
+                        if (autoPlay) {
+                            try {
+                                await this.audioEl.play();
+                                this.isPlaying = true;
+                                this.hasStartedCurrentSong = true;
+                                this.setStatus('Geheimer Song läuft – ordne ihn ein!');
+                                this.updatePlayUI();
+                                return;
+                            } catch (e) {}
+                        }
+                        this.setStatus('30s Hörprobe bereit – tippe Play');
+                    } else {
+                        this.setStatus('Keine Hörprobe gefunden – nutze „Song tauschen“ (gratis)');
+                    }
+                } catch (e) {
+                    if (reqId !== this.loadRequestId) return;
+                    this.setStatus('Audio-Suche offline – Internet prüfen');
+                }
+            },
+
+            async startCurrentTrackFromBeginning() {
+                if (!this.currentSong) return;
+                this.spotifyPositionMs = 0;
+                this.updateProgressUI(0);
+
+                if (this.mode === 'spotify' && SpotifyAuth.isReady() && this.currentSpotifyUri) {
+                    this.setStatus('Starte geheimen Song ab 0:00...');
+                    const ok = await SpotifyAuth.playUri(this.currentSpotifyUri, 0);
+                    if (ok) {
+                        this.hasStartedCurrentSong = true;
+                        this.isPlaying = true;
+                        this.startSpotifyTimer();
+                        this.setStatus('Voller Song läuft ab 0:00 – Titel geheim!');
+                    } else {
+                        this.isPlaying = false;
+                        this.setStatus('Gerät nicht bereit – Spotify-App kurz antippen & Play drücken');
+                    }
+                    this.updatePlayUI();
+                    return;
+                }
+
+                if (this.audioEl && this.currentPreviewUrl) {
+                    try {
+                        this.audioEl.currentTime = 0;
+                        await this.audioEl.play();
+                        this.hasStartedCurrentSong = true;
+                        this.isPlaying = true;
+                        this.setStatus('Geheimer Song läuft – ordne ihn ein!');
+                        this.updatePlayUI();
+                    } catch (e) {
+                        UI.toast('Tippe zum Starten einmal auf Play.');
+                    }
+                }
+            },
+
+            async togglePlay() {
+                if (!this.currentSong) return;
+
+                if (this.mode === 'spotify' && SpotifyAuth.isReady() && this.currentSpotifyUri) {
+                    if (this.isPlaying) {
+                        await SpotifyAuth.pausePlayback();
+                        this.isPlaying = false;
+                        this.stopSpotifyTimer();
+                        this.setStatus('Pausiert (Spotify)');
+                        this.updatePlayUI();
+                    } else if (!this.hasStartedCurrentSong) {
+                        await this.startCurrentTrackFromBeginning();
+                    } else {
+                        const resumed = await SpotifyAuth.resumePlayback();
+                        if (resumed) {
+                            this.isPlaying = true;
+                            this.startSpotifyTimer();
+                            this.setStatus('Voller Song läuft – Titel geheim!');
+                            this.updatePlayUI();
+                        } else {
+                            await this.startCurrentTrackFromBeginning();
+                        }
+                    }
+                    return;
+                }
+
+                if (!this.currentPreviewUrl || !this.audioEl) {
+                    UI.toast('Keine Hörprobe verfügbar – tausche den Song gratis!');
+                    return;
+                }
+
+                if (this.isPlaying) {
+                    this.audioEl.pause();
+                    this.isPlaying = false;
+                    this.setStatus('Pausiert');
+                } else {
+                    try {
+                        await this.audioEl.play();
+                        this.hasStartedCurrentSong = true;
+                        this.isPlaying = true;
+                        this.setStatus('Geheimer Song läuft – ordne ihn ein!');
+                    } catch (e) {
+                        UI.toast('Tippe nochmal auf Play.');
+                    }
+                }
+                this.updatePlayUI();
+            },
+
+            async restartFromBeginning() {
+                if (!this.currentSong) return;
+                await this.startCurrentTrackFromBeginning();
+            },
+
+            pause() {
+                if (!this.isPlaying) return;
+                this.isPlaying = false;
+                this.stopSpotifyTimer();
+                if (this.audioEl) this.audioEl.pause();
+                if (SpotifyAuth.isReady()) SpotifyAuth.pausePlayback();
+                this.updatePlayUI();
+            },
+
+            stop() {
+                this.isPlaying = false;
+                this.hasStartedCurrentSong = false;
+                this.stopSpotifyTimer();
+                this.spotifyPositionMs = 0;
+                if (this.audioEl) {
+                    this.audioEl.pause();
+                    try { this.audioEl.currentTime = 0; } catch (e) {}
+                }
+                if (SpotifyAuth.isReady()) SpotifyAuth.pausePlayback();
+                this.updatePlayUI();
+                this.updateProgressUI(0);
+            },
+
+            onSpotifyStateChanged(state) {
+                if (!state) return;
+                const activeUri = state.track_window?.current_track?.uri;
+                if (!this.hasStartedCurrentSong || (this.currentSpotifyUri && activeUri && activeUri !== this.currentSpotifyUri)) {
+                    return;
+                }
+                this.spotifyPositionMs = state.position || 0;
+                this.spotifyDurationMs = state.duration || 180000;
+                this.isPlaying = !state.paused;
+                this.updatePlayUI();
+                if (this.isPlaying) this.startSpotifyTimer();
+                else this.stopSpotifyTimer();
+            },
+
+            startSpotifyTimer() {
+                this.stopSpotifyTimer();
+                this.spotifyProgressTimer = setInterval(() => {
+                    this.spotifyPositionMs += 500;
+                    this.updateProgressUI(Math.min(100, (this.spotifyPositionMs / this.spotifyDurationMs) * 100));
+                }, 500);
+            },
+
+            stopSpotifyTimer() {
+                if (this.spotifyProgressTimer) {
+                    clearInterval(this.spotifyProgressTimer);
+                    this.spotifyProgressTimer = null;
+                }
+            },
+
+            setStatus(text) {
+                const el = document.getElementById(this.isShowdownContext ? 'showdown-audio-status' : 'audio-status');
+                if (el) el.textContent = text;
+            },
+
+            updateProgressUI(pct) {
+                const el = document.getElementById(this.isShowdownContext ? 'showdown-audio-progress' : 'audio-progress');
+                if (el) el.style.width = `${pct}%`;
+            },
+
+            updatePlayUI() {
+                const btn = document.getElementById(this.isShowdownContext ? 'showdown-btn-play' : 'btn-play');
+                const vinyl = document.getElementById(this.isShowdownContext ? 'showdown-vinyl' : 'vinyl-disc');
+                const arm = document.getElementById('turntable-arm');
+
+                const playSvg = '<svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>';
+                const pauseSvg = '<svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+                const smallPlay = '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>';
+                const smallPause = '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+
+                if (btn) {
+                    btn.innerHTML = this.isShowdownContext
+                        ? (this.isPlaying ? smallPause : smallPlay)
+                        : (this.isPlaying ? pauseSvg : playSvg);
+                }
+                if (vinyl) vinyl.classList.toggle('vinyl-spinning', this.isPlaying);
+                if (arm && !this.isShowdownContext) arm.classList.toggle('engaged', this.isPlaying);
+            }
+        };
+
+        /**
+         * ============================================================
+         * 7. TISCH- & TEAM-SETUP
+         * ============================================================
+         */
+        const Setup = {
+            entries: [
+                { seat: 'bottom', members: [{ name: 'Emma', birthYear: 2016 }, { name: 'Leo', birthYear: 2018 }] },
+                { seat: 'top',    members: [{ name: 'Mama', birthYear: 1984 }] },
+                { seat: 'bottom', members: [{ name: 'Papa', birthYear: 1982 }] },
+                { seat: 'top',    members: [{ name: 'Opa',  birthYear: 1956 }] }
+            ],
+            pendingTeamIdx: null,
+
+            getDisplayName(entry) {
+                return entry.members.map(m => m.name).join(' & ');
+            },
+
+            updateBirthYearPreview() {
+                const input = document.getElementById('input-player-birthyear');
+                const preview = document.getElementById('birthyear-preview');
+                if (!input || !preview) return;
+                const prof = AgeEngine.getProfile(input.value);
+                preview.innerHTML = `
+                    <span class="font-bold text-paper">${prof.label}</span>
+                    <span class="text-paper/65">${prof.summary}</span>
+                `;
+            },
+
+            addEntry() {
+                const nameInput = document.getElementById('input-player-name');
+                const yearInput = document.getElementById('input-player-birthyear');
+                const seatInput = document.getElementById('input-player-seat');
+                if (!nameInput || !yearInput || !seatInput) return;
+
+                const name = nameInput.value.trim();
+                if (!name) {
+                    UI.toast('Bitte einen Namen eingeben.');
+                    nameInput.focus();
+                    return;
+                }
+                if (this.entries.length >= 8) {
+                    UI.toast('Maximal 8 Plätze am Tisch.');
+                    return;
+                }
+
+                const birthYear = Math.min(CURRENT_YEAR - 4, Math.max(1930, parseInt(yearInput.value, 10) || 1985));
+                const seat = seatInput.value || 'bottom';
+                this.entries.push({ seat, members: [{ name, birthYear }] });
+                nameInput.value = '';
+                this.render();
+                UI.toast(`${name} sitzt jetzt ${SEATS[seat].label}!`);
+            },
+
+            openAddMember(entryIdx) {
+                this.pendingTeamIdx = entryIdx;
+                const nameIn = document.getElementById('input-member-name');
+                if (nameIn) nameIn.value = '';
+                UI.openModal('add-member-modal');
+                setTimeout(() => nameIn?.focus(), 60);
+            },
+
+            confirmAddMember() {
+                const idx = this.pendingTeamIdx;
+                if (idx === null || !this.entries[idx]) return;
+                const nameIn = document.getElementById('input-member-name');
+                const yearIn = document.getElementById('input-member-birthyear');
+                const name = nameIn?.value.trim();
+                if (!name) {
+                    UI.toast('Bitte Namen des Team-Partners eingeben.');
+                    return;
+                }
+                const birthYear = Math.min(CURRENT_YEAR - 4, Math.max(1930, parseInt(yearIn?.value, 10) || 2016));
+                this.entries[idx].members.push({ name, birthYear });
+                UI.closeModal('add-member-modal');
+                this.render();
+                UI.toast(`Team erweitert: ${this.getDisplayName(this.entries[idx])}!`);
+            },
+
+            removeMember(entryIdx, memberIdx) {
+                const entry = this.entries[entryIdx];
+                if (!entry) return;
+                if (entry.members.length <= 1) {
+                    this.removeEntry(entryIdx);
+                    return;
+                }
+                entry.members.splice(memberIdx, 1);
+                this.render();
+            },
+
+            removeEntry(idx) {
+                if (this.entries.length <= 1) {
+                    UI.toast('Mindestens 1 Platz muss am Tisch bleiben.');
+                    return;
+                }
+                this.entries.splice(idx, 1);
+                this.render();
+            },
+
+            setSeat(idx, seatKey) {
+                if (!this.entries[idx]) return;
+                this.entries[idx].seat = seatKey;
+                this.render();
+            },
+
+            renderTablePreview() {
+                const grid = document.getElementById('table-preview-grid');
+                const countEl = document.getElementById('setup-seat-count');
+                if (!grid) return;
+                if (countEl) countEl.textContent = `${this.entries.length} ${this.entries.length === 1 ? 'Platz' : 'Plätze'}`;
+
+                const topNames = [];
+                const bottomNames = [];
+                this.entries.forEach(e => {
+                    const name = this.getDisplayName(e);
+                    if (e.seat === 'top' || e.seat === 'right') topNames.push(name);
+                    else bottomNames.push(name);
+                });
+
+                const pill = (names, fallback) => names.length > 0
+                    ? `<div class="col-span-3 rounded-lg bg-coral/20 border border-coral/40 py-1.5 px-2 text-paper truncate" title="${UI.escapeHtml(names.join(', '))}">${UI.escapeHtml(names.join(' • '))}</div>`
+                    : `<div class="col-span-3 rounded-lg bg-table/60 border border-dashed border-white/10 py-1.5 px-2 text-paper/30">${fallback}</div>`;
+
+                grid.innerHTML = `
+                    ${pill(topNames, '↑ Gegenüber (frei)')}
+                    <div class="col-span-3 rounded-lg bg-paper/10 border border-white/15 py-1.5 text-paper/65 font-display tracking-wider">IPAD IN DER MITTE</div>
+                    ${pill(bottomNames, '↓ Diese Seite (frei)')}
+                `;
+            },
+
+            render() {
+                const list = document.getElementById('setup-teams-list');
+                if (!list) return;
+
+                list.innerHTML = this.entries.map((entry, idx) => {
+                    const teamProf = AgeEngine.getTeamProfile(entry.members);
+                    const isTeam = entry.members.length > 1;
+                    const normalizedSeat = (entry.seat === 'top' || entry.seat === 'right') ? 'top' : 'bottom';
+
+                    return `
+                        <div class="p-4 rounded-2xl bg-table border border-white/10 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-display font-bold text-base text-paper">${UI.escapeHtml(this.getDisplayName(entry))}</span>
+                                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                                            isTeam ? 'bg-coral/20 text-coral border border-coral/35' : 'bg-white/10 text-paper/70'
+                                        }">${teamProf.label}</span>
+                                    </div>
+                                    <div class="text-xs text-paper/50 mt-0.5">${teamProf.summary}</div>
+                                </div>
+
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <div class="flex items-center bg-surface rounded-xl p-1 border border-white/10">
+                                        ${['bottom', 'top'].map(sk => `
+                                            <button onclick="Setup.setSeat(${idx}, '${sk}')" title="Tischseite: ${SEATS[sk].label}"
+                                                class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${
+                                                    normalizedSeat === sk
+                                                        ? 'bg-paper text-ink shadow-sm'
+                                                        : 'text-paper/50 hover:text-paper'
+                                                }">
+                                                ${SEATS[sk].arrow} ${SEATS[sk].label}
+                                            </button>
+                                        `).join('')}
+                                    </div>
+
+                                    <button onclick="Setup.openAddMember(${idx})"
+                                        class="px-3 py-1.5 rounded-xl bg-surface hover:bg-surface2 border border-white/15 text-[11px] font-bold text-paper/85 transition">
+                                        + Partner
+                                    </button>
+
+                                    <button onclick="Setup.removeEntry(${idx})" title="Platz entfernen"
+                                        class="w-8 h-8 rounded-xl bg-surface hover:bg-coral/20 text-paper/45 hover:text-coral flex items-center justify-center transition">
+                                        ✕
+                                    </button>
+                                </div>
+                            </div>
+
+                            ${isTeam ? `
+                                <div class="flex flex-wrap gap-1.5 pt-1 border-t border-white/5">
+                                    ${entry.members.map((m, mIdx) => `
+                                        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-surface border border-white/10 text-paper/85">
+                                            <span>${UI.escapeHtml(m.name)} (${m.birthYear})</span>
+                                            <button onclick="Setup.removeMember(${idx}, ${mIdx})" class="text-paper/40 hover:text-coral font-bold">×</button>
+                                        </span>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+
+                this.renderTablePreview();
+            }
+        };
+
+        /**
+         * ============================================================
+         * 8. KERN-SPIELLOGIK
+         * ============================================================
+         */
+        const Game = {
+            players: [],
+            currentPlayerIdx: 0,
+            round: 1,
+            turnsSinceShowdown: 0,
+            showdownFreq: 3,
+            targetMode: 'fair',
+            playbackMode: 'continue',
+            autoRotate: false,
+            usedSongKeys: new Set(),
+            currentSong: null,
+            phase: 'guessing',
+            bonusClaimed: false,
+            hintUsed: false,
+            lastPlacedYear: null,
+
+            songKey(song) { return `${song.year}|${song.title}`; },
+
+            getTargetCards(profile) {
+                if (this.targetMode === 'short') return profile.allKids ? 4 : 5;
+                if (this.targetMode === 'classic') return 10;
+                if (profile.allKids) return 6;
+                if (profile.hasKids) return 7;
+                return 8;
+            },
+
+            toggleAutoRotate() {
+                this.autoRotate = !this.autoRotate;
+                this.applyTableRotation();
+                this.updateRotationButtonUI();
+                UI.toast(this.autoRotate ? 'Nur die Jahresleiste spiegelt sich für Gegenüber (180°).' : 'Jahresleiste bleibt fest (0°).');
+            },
+
+            updateRotationButtonUI() {
+                const label = document.getElementById('rotation-toggle-label');
+                if (label) label.textContent = this.autoRotate ? 'Leiste: 180° AN' : 'Leiste: Fest';
+            },
+
+            applyTableRotation() {
+                const timelineEl = document.getElementById('timeline-rotatable');
+                if (!timelineEl) return;
+                const p = this.getActivePlayer();
+                const deg = (this.autoRotate && p && SEATS[p.seat]) ? SEATS[p.seat].deg : 0;
+                timelineEl.style.transform = `rotate(${deg}deg)`;
+            },
+
+            togglePlaybackMode() {
+                this.playbackMode = this.playbackMode === 'continue' ? 'autostop' : 'continue';
+                this.updatePlaybackToggleUI();
+                UI.toast(this.playbackMode === 'continue'
+                    ? 'Songs laufen nach der Auflösung weiter!'
+                    : 'Songs stoppen bei der Auflösung.');
+            },
+
+            updatePlaybackToggleUI() {
+                const btn = document.getElementById('btn-toggle-continue');
+                if (!btn) return;
+                if (this.playbackMode === 'continue') {
+                    btn.textContent = 'Läuft durch';
+                    btn.className = 'shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-spotify/15 border border-spotify/30 text-spotify hover:bg-spotify/25 transition';
+                } else {
+                    btn.textContent = 'Auto-Stopp';
+                    btn.className = 'shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-table border border-white/15 text-paper/65 hover:text-paper transition';
+                }
+            },
+
+            start() {
+                if (Setup.entries.length < 1) {
+                    UI.toast('Mindestens 1 Platz am Tisch benötigt.');
+                    return;
+                }
+
+                this.targetMode = document.getElementById('select-target-mode')?.value || 'fair';
+                this.showdownFreq = parseInt(document.getElementById('select-showdown-freq')?.value || '3', 10);
+                this.playbackMode = document.getElementById('select-playback-mode')?.value || 'continue';
+                this.autoRotate = (document.getElementById('select-rotation-mode')?.value || 'off') === 'timeline';
+                this.usedSongKeys = new Set();
+                this.currentPlayerIdx = 0;
+                this.round = 1;
+                this.turnsSinceShowdown = 0;
+
+                this.players = Setup.entries.map(entry => {
+                    const profile = AgeEngine.getTeamProfile(entry.members);
+                    const startCard = this.pickSongFromLocalPool(profile);
+                    return {
+                        name: Setup.getDisplayName(entry),
+                        seat: entry.seat || 'bottom',
+                        members: entry.members.map(m => ({ ...m })),
+                        profile: profile,
+                        targetCards: this.getTargetCards(profile),
+                        tokens: 2,
+                        timeline: startCard ? [startCard] : [],
+                        turnMemberCursor: 0
+                    };
+                });
+
+                document.getElementById('btn-back-setup')?.classList.remove('hidden');
+                const rotBtn = document.getElementById('btn-toggle-rotation');
+                if (rotBtn) { rotBtn.classList.remove('hidden'); rotBtn.classList.add('flex'); }
+
+                this.updateRotationButtonUI();
+                this.updatePlaybackToggleUI();
+                UI.showScreen('game');
+                this.startTurn(false);
+            },
+
+            getActiveCatalog() {
+                if (SpotifyAuth.poolMode === 'playlist' && SpotifyAuth.customPlaylistSongs.length >= 5) {
+                    return SpotifyAuth.customPlaylistSongs;
+                }
+                return SONG_CATALOG;
+            },
+
+            getSingleMemberProfileForTurn(playerOrProfile) {
+                if (playerOrProfile.profile && playerOrProfile.profile.memberProfiles) {
+                    const list = playerOrProfile.profile.memberProfiles;
+                    const idx = playerOrProfile.turnMemberCursor % list.length;
+                    playerOrProfile.turnMemberCursor = (playerOrProfile.turnMemberCursor + 1) % list.length;
+                    return list[idx];
+                }
+                if (playerOrProfile.memberProfiles && playerOrProfile.memberProfiles.length > 0) {
+                    return playerOrProfile.memberProfiles[Math.floor(Math.random() * playerOrProfile.memberProfiles.length)];
+                }
+                return playerOrProfile;
+            },
+
+            pickSongFromLocalPool(playerOrProfile) {
+                const prof = this.getSingleMemberProfileForTurn(playerOrProfile);
+                const catalog = this.getActiveCatalog();
+                const available = catalog.filter(s => !this.usedSongKeys.has(this.songKey(s)));
+                const pool = available.length > 0 ? available : catalog;
+
+                const weighted = [];
+                pool.forEach(song => {
+                    let weight = 0;
+                    const inRange = song.year >= prof.minYear && song.year <= prof.maxYear;
+                    const inPeak = song.year >= prof.peakStart && song.year <= prof.peakEnd;
+                    const isKids = song.tags.includes('kids');
+                    const isEvergreen = song.tags.includes('evergreen');
+
+                    if (prof.tier === 'kids') {
+                        if (isKids) weight += 6;
+                        if (inRange) weight += 3;
+                    } else {
+                        if (inPeak) weight += 5;
+                        else if (inRange) weight += 3;
+                        if (prof.includeEvergreens && isEvergreen && song.year >= prof.minYear - 10) weight += 2;
+                    }
+                    for (let i = 0; i < weight; i++) weighted.push(song);
+                });
+
+                const finalPool = weighted.length > 0 ? weighted : pool;
+                const chosen = finalPool[Math.floor(Math.random() * finalPool.length)];
+                if (chosen) this.usedSongKeys.add(this.songKey(chosen));
+                return chosen;
+            },
+
+            async pickSongForPlayer(player) {
+                if (SpotifyAuth.poolMode === 'live' && SpotifyAuth.isReady()) {
+                    const prof = this.getSingleMemberProfileForTurn(player);
+                    const liveSong = await SpotifyAuth.searchLiveSongForProfile(prof, this.usedSongKeys);
+                    if (liveSong) {
+                        this.usedSongKeys.add(this.songKey(liveSong));
+                        return liveSong;
+                    }
+                }
+                return this.pickSongFromLocalPool(player);
+            },
+
+            pickShowdownSong() {
+                const available = SONG_CATALOG.filter(s => s.tags.includes('showdown') && !this.usedSongKeys.has(this.songKey(s)));
+                const pool = available.length > 0 ? available : SONG_CATALOG.filter(s => s.tags.includes('showdown'));
+                const chosen = pool[Math.floor(Math.random() * pool.length)] || SONG_CATALOG[0];
+                this.usedSongKeys.add(this.songKey(chosen));
+                return chosen;
+            },
+
+            getActivePlayer() {
+                return this.players[this.currentPlayerIdx];
+            },
+
+            async startTurn(autoPlay = false) {
+                const player = this.getActivePlayer();
+                this.phase = 'guessing';
+                this.bonusClaimed = false;
+                this.hintUsed = false;
+                this.lastPlacedYear = null;
+
+                this.applyTableRotation();
+                this.renderAll();
+                AudioEngine.setStatus('Ziehe passenden Song...');
+                this.currentSong = await this.pickSongForPlayer(player);
+
+                this.renderAll();
+                AudioEngine.loadSong(this.currentSong, false, autoPlay);
+            },
+
+            placeAt(slotIndex) {
+                if (this.phase !== 'guessing' || !this.currentSong) return;
+
+                const player = this.getActivePlayer();
+                const tl = player.timeline;
+                const song = this.currentSong;
+                const tol = player.profile.tolerance || 0;
+
+                const prevYear = slotIndex > 0 ? tl[slotIndex - 1].year : -Infinity;
+                const nextYear = slotIndex < tl.length ? tl[slotIndex].year : Infinity;
+
+                const exactMatch = song.year >= prevYear && song.year <= nextYear;
+                const tolerantMatch = !exactMatch && tol > 0 &&
+                    (song.year >= prevYear - tol) && (song.year <= nextYear + tol);
+
+                const isCorrect = exactMatch || tolerantMatch;
+                this.phase = 'revealed';
+
+                if (this.playbackMode === 'autostop') {
+                    AudioEngine.pause();
+                }
+
+                if (isCorrect) {
+                    tl.push(song);
+                    tl.sort((a, b) => a.year - b.year);
+                    this.lastPlacedYear = song.year;
+                    SoundFX.playCorrect();
+                } else {
+                    SoundFX.playWrong();
+                }
+
+                const revealBox = document.getElementById('reveal-box');
+                const verdictEl = document.getElementById('reveal-verdict');
+                const infoEl = document.getElementById('reveal-song-info');
+                const detailEl = document.getElementById('reveal-detail');
+                const bonusBtn = document.getElementById('btn-claim-bonus');
+
+                if (revealBox) {
+                    revealBox.classList.remove('hidden', 'bg-spotify/15', 'border-spotify/40', 'bg-coral/15', 'border-coral/40');
+                    revealBox.classList.add(isCorrect ? 'bg-spotify/15' : 'bg-coral/15', isCorrect ? 'border-spotify/40' : 'border-coral/40');
+                }
+
+                if (verdictEl) {
+                    if (exactMatch) {
+                        verdictEl.textContent = 'Volltreffer – richtig eingeordnet!';
+                        verdictEl.className = 'font-display font-bold text-xl sm:text-2xl mb-1 text-spotify';
+                    } else if (tolerantMatch) {
+                        verdictEl.textContent = `Zählt dank ±${tol} J. Kids-Toleranz!`;
+                        verdictEl.className = 'font-display font-bold text-xl sm:text-2xl mb-1 text-mustard';
+                    } else {
+                        verdictEl.textContent = 'Knapp daneben!';
+                        verdictEl.className = 'font-display font-bold text-xl sm:text-2xl mb-1 text-coral';
+                    }
+                }
+
+                if (infoEl) {
+                    infoEl.innerHTML = `<strong class="font-display text-lg text-paper tabular-nums">${song.year}</strong> — ${UI.escapeHtml(song.title)} <span class="text-paper/65">• ${UI.escapeHtml(song.artist)}</span>`;
+                }
+
+                if (detailEl) {
+                    detailEl.textContent = isCorrect
+                        ? `${player.name} hat jetzt ${tl.length} von ${player.targetCards} Karten!`
+                        : `Die Karte geht auf den Ablagestapel. Nächste Runde klappt's!`;
+                }
+
+                if (bonusBtn) {
+                    bonusBtn.disabled = false;
+                    bonusBtn.classList.remove('opacity-50');
+                    bonusBtn.textContent = 'Titel & Interpret gewusst (+1 ★)';
+                }
+
+                this.renderHeader();
+                this.renderScoreboard();
+                this.renderTimeline();
+                this.renderControls();
+
+                if (tl.length >= player.targetCards) {
+                    setTimeout(() => this.showWinner(player), 1200);
+                }
+            },
+
+            claimBonusToken() {
+                if (this.bonusClaimed) return;
+                const player = this.getActivePlayer();
+                player.tokens += 1;
+                this.bonusClaimed = true;
+                SoundFX.playCorrect();
+                UI.toast(`+1 Token für ${player.name}!`);
+
+                const btn = document.getElementById('btn-claim-bonus');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-50');
+                    btn.textContent = 'Bonus-Token kassiert!';
+                }
+                this.renderHeader();
+                this.renderScoreboard();
+            },
+
+            useKidsHint() {
+                if (this.phase !== 'guessing' || !this.currentSong || this.hintUsed) return;
+                this.hintUsed = true;
+
+                const realYear = this.currentSong.year;
+                const offsets = [-6, -4, -3, 3, 4, 6].sort(() => Math.random() - 0.5);
+                const choices = [realYear];
+                for (const off of offsets) {
+                    if (choices.length >= 3) break;
+                    const candidate = Math.min(CURRENT_YEAR, Math.max(1955, realYear + off));
+                    if (!choices.includes(candidate)) choices.push(candidate);
+                }
+                choices.sort((a, b) => a - b);
+
+                const box = document.getElementById('kids-hint-result');
+                if (box) {
+                    box.classList.remove('hidden');
+                    box.innerHTML = `Kids-Tipp – eines dieser Jahre stimmt: <span class="inline-flex gap-2 ml-2">${choices.map(y => `<span class="px-2.5 py-0.5 rounded-lg bg-mustard text-ink font-display font-bold tabular-nums">${y}</span>`).join('')}</span>`;
+                }
+                this.renderControls();
+            },
+
+            async swapSongWithToken() {
+                if (this.phase !== 'guessing') return;
+                const player = this.getActivePlayer();
+                const isFreeFallback = AudioEngine.mode === 'preview' && !AudioEngine.currentPreviewUrl;
+
+                if (!isFreeFallback) {
+                    if (player.tokens < 1) {
+                        UI.toast('Keine Tokens mehr übrig.');
+                        return;
+                    }
+                    player.tokens -= 1;
+                }
+
+                this.hintUsed = false;
+                this.currentSong = await this.pickSongForPlayer(player);
+                UI.toast(isFreeFallback ? 'Neuer Song gezogen (gratis)!' : 'Song getauscht (-1 Token).');
+                this.renderAll();
+                AudioEngine.loadSong(this.currentSong, false, true);
+            },
+
+            nextTurn() {
+                AudioEngine.stop();
+                this.currentPlayerIdx = (this.currentPlayerIdx + 1) % this.players.length;
+                if (this.currentPlayerIdx === 0) this.round += 1;
+                this.turnsSinceShowdown += 1;
+
+                if (this.showdownFreq > 0 && this.turnsSinceShowdown >= this.showdownFreq * this.players.length) {
+                    this.turnsSinceShowdown = 0;
+                    Showdown.start(true);
+                    return;
+                }
+
+                this.startTurn(true);
+            },
+
+            showWinner(winner) {
+                AudioEngine.stop();
+                SoundFX.playWin();
+                document.getElementById('btn-back-setup')?.classList.add('hidden');
+                document.getElementById('btn-toggle-rotation')?.classList.add('hidden');
+
+                const nameEl = document.getElementById('winner-name');
+                const subEl = document.getElementById('winner-subtitle');
+                const listEl = document.getElementById('winner-standings');
+
+                if (nameEl) nameEl.textContent = winner.name;
+                if (subEl) subEl.textContent = `hat alle ${winner.targetCards} Karten perfekt einsortiert und gewinnt!`;
+
+                const sorted = [...this.players].sort((a, b) => (b.timeline.length / b.targetCards) - (a.timeline.length / a.targetCards));
+                if (listEl) {
+                    listEl.innerHTML = sorted.map((p, idx) => `
+                        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-table border border-white/10">
+                            <div class="flex items-center gap-3">
+                                <span class="font-display font-bold text-lg text-coral w-7">#${idx + 1}</span>
+                                <span class="font-bold text-paper">${UI.escapeHtml(p.name)}</span>
+                            </div>
+                            <div class="text-xs font-bold text-paper/70 tabular-nums">
+                                ${p.timeline.length}/${p.targetCards} Karten • ${p.tokens} ★
+                            </div>
+                        </div>
+                    `).join('');
+                }
+                UI.showScreen('winner');
+            },
+
+            confirmBackToSetup() { UI.openModal('confirm-exit-modal'); },
+
+            backToSetup() {
+                AudioEngine.stop();
+                UI.closeModal('confirm-exit-modal');
+                document.getElementById('btn-back-setup')?.classList.add('hidden');
+                document.getElementById('btn-toggle-rotation')?.classList.add('hidden');
+                const timelineEl = document.getElementById('timeline-rotatable');
+                if (timelineEl) timelineEl.style.transform = 'rotate(0deg)';
+                UI.showScreen('setup');
+            },
+
+            renderAll() {
+                this.renderScoreboard();
+                this.renderHeader();
+                this.renderControls();
+                this.renderTimeline();
+            },
+
+            renderScoreboard() {
+                const container = document.getElementById('scoreboard');
+                if (!container) return;
+
+                container.innerHTML = this.players.map((p, idx) => {
+                    const active = idx === this.currentPlayerIdx;
+                    const pct = Math.min(100, Math.round((p.timeline.length / p.targetCards) * 100));
+                    return `
+                        <div class="px-3 py-2.5 rounded-xl border transition ${
+                            active
+                                ? 'bg-paper text-ink border-paper shadow-md'
+                                : 'bg-table border-white/10 text-paper/80'
+                        }">
+                            <div class="flex items-center justify-between gap-1.5 mb-1">
+                                <span class="text-xs font-bold truncate">${UI.escapeHtml(p.name)}</span>
+                                <span class="text-[11px] font-display font-bold shrink-0 tabular-nums ${active ? 'text-coral' : 'text-mustard'}">
+                                    ${p.tokens} ★
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="flex-1 h-1.5 rounded-full overflow-hidden ${active ? 'bg-black/15' : 'bg-white/10'}">
+                                    <div style="width: ${pct}%" class="h-full rounded-full ${active ? 'bg-coral' : 'bg-spotify'}"></div>
+                                </div>
+                                <span class="text-[11px] font-display font-bold tabular-nums opacity-80">
+                                    ${p.timeline.length}/${p.targetCards}
+                                </span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            renderHeader() {
+                const p = this.getActivePlayer();
+                if (!p) return;
+                const seat = SEATS[p.seat] || SEATS.bottom;
+
+                document.getElementById('active-seat-arrow').textContent = seat.arrow;
+                document.getElementById('active-seat-text').textContent = seat.label;
+                document.getElementById('active-player-name').textContent = p.name;
+                document.getElementById('active-player-tokens').textContent = String(p.tokens);
+                document.getElementById('turn-counter').textContent = `Runde ${this.round}`;
+                document.getElementById('timeline-owner-name').textContent = p.name;
+                document.getElementById('timeline-progress-badge').textContent = `${p.timeline.length} / ${p.targetCards} Karten`;
+
+                const badge = document.getElementById('active-player-badge');
+                if (badge) badge.textContent = p.profile.label;
+
+                const sub = document.getElementById('active-team-sub');
+                if (sub) {
+                    if (p.profile.isTeam) {
+                        sub.classList.remove('hidden');
+                        sub.textContent = `Team-Mix: ${p.members.map(m => `${m.name} (${m.birthYear})`).join(' + ')}`;
+                    } else {
+                        sub.classList.add('hidden');
+                    }
+                }
+            },
+
+            renderControls() {
+                const p = this.getActivePlayer();
+                const guessingControls = document.getElementById('guessing-controls');
+                const revealBox = document.getElementById('reveal-box');
+                const kidsBtn = document.getElementById('btn-kids-hint');
+                const swapBtn = document.getElementById('btn-swap-song');
+                const hintResult = document.getElementById('kids-hint-result');
+                const instr = document.getElementById('timeline-instruction');
+
+                if (this.phase === 'guessing') {
+                    guessingControls?.classList.remove('hidden');
+                    revealBox?.classList.add('hidden');
+                    if (kidsBtn) kidsBtn.classList.toggle('hidden', !p.profile.hasHint || this.hintUsed);
+                    if (swapBtn) swapBtn.disabled = p.tokens < 1 && Boolean(AudioEngine.currentPreviewUrl || SpotifyAuth.isReady());
+                    if (!this.hintUsed) hintResult?.classList.add('hidden');
+                    if (instr) {
+                        instr.textContent = p.profile.tolerance > 0
+                            ? `Tippe auf eine Lücke (+) zum Einordnen (Toleranz: ±${p.profile.tolerance} ${p.profile.tolerance === 1 ? 'Jahr' : 'Jahre'})`
+                            : 'Tippe auf eine Lücke (+), um den laufenden Song chronologisch einzuordnen.';
+                    }
+                } else {
+                    guessingControls?.classList.add('hidden');
+                    if (instr) instr.textContent = 'Aufgelöst! Weiter zum nächsten Platz am Tisch.';
+                }
+            },
+
+            renderTimeline() {
+                const container = document.getElementById('timeline-container');
+                const p = this.getActivePlayer();
+                if (!container || !p) return;
+
+                const parts = [];
+
+                const makeSlot = (index, label) => {
+                    if (this.phase !== 'guessing') return '';
+                    return `
+                        <button onclick="Game.placeAt(${index})"
+                            class="shrink-0 w-24 sm:w-28 min-h-[154px] rounded-2xl border-2 border-dashed border-coral/45 bg-coral/5 hover:bg-coral/15 hover:border-coral active:scale-95 transition flex flex-col items-center justify-center p-2 text-center group">
+                            <span class="w-9 h-9 rounded-full bg-coral/20 group-hover:bg-coral text-coral group-hover:text-paper font-display font-bold text-xl flex items-center justify-center mb-2 transition">+</span>
+                            <span class="text-[11px] font-bold text-paper/75 leading-tight">${label}</span>
+                        </button>
+                    `;
+                };
+
+                parts.push(makeSlot(0, `Vor ${p.timeline[0]?.year || ''}`));
+
+                p.timeline.forEach((card, idx) => {
+                    const isNew = this.phase === 'revealed' && this.lastPlacedYear === card.year && this.currentSong && card.title === this.currentSong.title;
+                    const decadeColor = getDecadeColor(card.year);
+
+                    parts.push(`
+                        <div class="shrink-0 w-36 sm:w-40 min-h-[154px] rounded-2xl overflow-hidden flex flex-col justify-between hit-card ${isNew ? 'hit-card-new animate-pop' : ''}">
+                            <div style="background-color: ${decadeColor};" class="h-2.5 w-full"></div>
+                            <div class="p-3.5 flex-1 flex flex-col justify-between">
+                                <div class="flex items-start justify-between">
+                                    <span class="font-display font-bold text-3xl tracking-tight text-ink tabular-nums leading-none">${card.year}</span>
+                                    ${isNew ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-spotify text-paper">Neu</span>' : ''}
+                                </div>
+                                <div class="mt-3 pt-2 border-t border-black/10">
+                                    <div class="text-xs font-extrabold text-ink leading-snug line-clamp-2">${UI.escapeHtml(card.title)}</div>
+                                    <div class="text-[11px] font-medium text-ink/60 truncate mt-0.5">${UI.escapeHtml(card.artist)}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `);
+
+                    const nextCard = p.timeline[idx + 1];
+                    parts.push(makeSlot(idx + 1, nextCard ? `${card.year}–${nextCard.year}` : `Nach ${card.year}`));
+                });
+
+                container.innerHTML = parts.join('');
+            }
+        };
+
+        /**
+         * ============================================================
+         * 9. FAMILIEN-SHOWDOWN (SPOILERFREI + SCHNELLER JAHRES-SLIDER)
+         * ============================================================
+         */
+        const Showdown = {
+            song: null,
+            kidsChoices: [],
+            guesses: {},
+            step: 'adults',
+            advanceTurnOnClose: false,
+
+            hasPureKidsPlayers() {
+                return Game.players.some(p => p.profile.allKids);
+            },
+
+            hasAdultOrMixedPlayers() {
+                return Game.players.some(p => !p.profile.allKids);
+            },
+
+            start(advanceTurnAfter = false) {
+                AudioEngine.stop();
+                SoundFX.playShowdown();
+                this.advanceTurnOnClose = advanceTurnAfter;
+                this.song = Game.pickShowdownSong();
+                this.guesses = {};
+
+                Game.players.forEach((p, idx) => {
+                    if (!p.profile.allKids) this.guesses[idx] = 1990;
+                });
+
+                const realY = this.song.year;
+                const offsets = [-8, -5, 5, 8].sort(() => Math.random() - 0.5);
+                this.kidsChoices = [realY];
+                for (const off of offsets) {
+                    if (this.kidsChoices.length >= 3) break;
+                    const cand = Math.min(CURRENT_YEAR, Math.max(1958, realY + off));
+                    if (!this.kidsChoices.includes(cand)) this.kidsChoices.push(cand);
+                }
+                this.kidsChoices.sort((a, b) => a - b);
+
+                this.step = this.hasAdultOrMixedPlayers() ? 'adults' : 'kids';
+
+                document.getElementById('showdown-result')?.classList.add('hidden');
+                document.getElementById('btn-showdown-continue')?.classList.add('hidden');
+
+                this.updateStepUI();
+                this.renderInputs();
+                UI.openModal('showdown-modal');
+                AudioEngine.loadSong(this.song, true, true);
+            },
+
+            updateStepUI() {
+                const badge = document.getElementById('showdown-step-badge');
+                const desc = document.getElementById('showdown-desc');
+                const btnNextKids = document.getElementById('btn-showdown-next-kids');
+                const btnReveal = document.getElementById('btn-showdown-reveal');
+                const hasKids = this.hasPureKidsPlayers();
+
+                if (this.step === 'adults') {
+                    if (badge) badge.textContent = hasKids ? 'Schritt 1 von 2 • Ältere schätzen (geheim)' : 'Alle schätzen das Jahr';
+                    if (desc) desc.textContent = hasKids
+                        ? 'Zuerst stellen Erwachsene & gemischte Teams ihr Jahr per Regler ein – die 3 Kids-Antworten bleiben dabei geheim!'
+                        : 'Schiebt den Regler auf euer geschätztes Jahr. Wer am nächsten dran ist, holt +1 Token!';
+                    btnNextKids?.classList.toggle('hidden', !hasKids);
+                    btnReveal?.classList.toggle('hidden', hasKids);
+                } else if (this.step === 'kids') {
+                    if (badge) badge.textContent = 'Schritt 2 von 2 • Kids-Auswahl';
+                    if (desc) desc.textContent = 'Die Tipps der Erwachsenen sind verdeckt eingeloggt! Jetzt wählen die Kids eines der 3 Jahre aus.';
+                    btnNextKids?.classList.add('hidden');
+                    btnReveal?.classList.remove('hidden');
+                } else {
+                    if (badge) badge.textContent = 'Auflösung';
+                    btnNextKids?.classList.add('hidden');
+                    btnReveal?.classList.add('hidden');
+                }
+            },
+
+            proceedToKidsStep() {
+                this.step = 'kids';
+                this.updateStepUI();
+                this.renderInputs();
+            },
+
+            setYear(playerIdx, newYear) {
+                const clamped = Math.min(CURRENT_YEAR, Math.max(1955, parseInt(newYear, 10) || 1990));
+                this.guesses[playerIdx] = clamped;
+                const valEl = document.getElementById(`sd-val-${playerIdx}`);
+                const sliderEl = document.getElementById(`sd-slider-${playerIdx}`);
+                if (valEl) valEl.textContent = String(clamped);
+                if (sliderEl && Number(sliderEl.value) !== clamped) sliderEl.value = String(clamped);
+            },
+
+            nudgeYear(playerIdx, delta) {
+                const current = this.guesses[playerIdx] || 1990;
+                this.setYear(playerIdx, current + delta);
+            },
+
+            selectChoice(playerIdx, year) {
+                this.guesses[playerIdx] = year;
+                this.renderInputs();
+            },
+
+            renderInputs() {
+                const container = document.getElementById('showdown-inputs');
+                if (!container) return;
+
+                if (this.step === 'adults') {
+                    container.innerHTML = Game.players.map((p, idx) => {
+                        if (p.profile.allKids) {
+                            return `
+                                <div class="p-3 rounded-2xl bg-table/60 border border-dashed border-white/10 flex items-center justify-between gap-3">
+                                    <div class="font-bold text-sm text-paper/60">${UI.escapeHtml(p.name)}</div>
+                                    <span class="text-xs font-semibold text-mustard/80">Wählt gleich aus 3 Jahren (Schritt 2)</span>
+                                </div>
+                            `;
+                        }
+                        const val = this.guesses[idx] || 1990;
+                        return `
+                            <div class="p-3.5 rounded-2xl bg-table border border-white/10 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="font-bold text-sm text-paper">${UI.escapeHtml(p.name)}</div>
+                                    <div class="flex items-center gap-1.5">
+                                        <button onclick="Showdown.nudgeYear(${idx}, -5)" class="px-2.5 py-1.5 rounded-lg bg-surface hover:bg-surface2 text-xs font-bold text-paper/75 active:scale-95">-5</button>
+                                        <button onclick="Showdown.nudgeYear(${idx}, -1)" class="px-2.5 py-1.5 rounded-lg bg-surface hover:bg-surface2 text-xs font-bold text-paper/75 active:scale-95">-1</button>
+                                        <span id="sd-val-${idx}" class="w-16 text-center font-display font-bold text-xl text-coral tabular-nums">${val}</span>
+                                        <button onclick="Showdown.nudgeYear(${idx}, 1)" class="px-2.5 py-1.5 rounded-lg bg-surface hover:bg-surface2 text-xs font-bold text-paper/75 active:scale-95">+1</button>
+                                        <button onclick="Showdown.nudgeYear(${idx}, 5)" class="px-2.5 py-1.5 rounded-lg bg-surface hover:bg-surface2 text-xs font-bold text-paper/75 active:scale-95">+5</button>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2.5">
+                                    <span class="text-[10px] font-bold text-paper/35 tabular-nums">1955</span>
+                                    <input id="sd-slider-${idx}" type="range" min="1955" max="${CURRENT_YEAR}" value="${val}"
+                                        oninput="Showdown.setYear(${idx}, this.value)"
+                                        class="year-slider flex-1">
+                                    <span class="text-[10px] font-bold text-paper/35 tabular-nums">${CURRENT_YEAR}</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                    return;
+                }
+
+                if (this.step === 'kids') {
+                    container.innerHTML = Game.players.map((p, idx) => {
+                        if (!p.profile.allKids) {
+                            return `
+                                <div class="p-3 rounded-2xl bg-table/60 border border-white/10 flex items-center justify-between gap-3">
+                                    <div class="font-bold text-sm text-paper/75">${UI.escapeHtml(p.name)}</div>
+                                    <span class="text-xs font-bold text-spotify">✓ Tipp geheim eingeloggt</span>
+                                </div>
+                            `;
+                        }
+                        const selected = this.guesses[idx];
+                        return `
+                            <div class="p-3.5 rounded-2xl bg-table border border-mustard/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="font-bold text-sm text-paper">
+                                    ${UI.escapeHtml(p.name)}
+                                    <span class="ml-1.5 text-[10px] px-2 py-0.5 rounded bg-mustard/20 text-mustard">Kids-Auswahl</span>
+                                </div>
+                                <div class="flex gap-2">
+                                    ${this.kidsChoices.map(y => `
+                                        <button onclick="Showdown.selectChoice(${idx}, ${y})"
+                                            class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-base font-display font-bold border transition tabular-nums active:scale-95 ${
+                                                selected === y
+                                                    ? 'bg-paper text-ink border-paper shadow-lg'
+                                                    : 'bg-surface text-paper/85 border-white/15 hover:bg-surface2'
+                                            }">
+                                            ${y}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            },
+
+            reveal() {
+                if (!this.song) return;
+                this.step = 'revealed';
+                const realY = this.song.year;
+                let bestDiff = Infinity;
+                let winners = [];
+
+                Game.players.forEach((p, idx) => {
+                    const g = this.guesses[idx];
+                    if (!g) return;
+                    const diff = Math.abs(g - realY);
+                    if (diff < bestDiff) { bestDiff = diff; winners = [p]; }
+                    else if (diff === bestDiff) { winners.push(p); }
+                });
+
+                winners.forEach(w => { w.tokens += 1; });
+                SoundFX.playWin();
+
+                const container = document.getElementById('showdown-inputs');
+                if (container) {
+                    container.innerHTML = Game.players.map((p, idx) => {
+                        const g = this.guesses[idx];
+                        const diff = g ? Math.abs(g - realY) : null;
+                        const isWinner = winners.includes(p);
+                        return `
+                            <div class="p-3 rounded-2xl border flex items-center justify-between gap-3 ${
+                                isWinner ? 'bg-spotify/15 border-spotify/45' : 'bg-table border-white/10'
+                            }">
+                                <div class="font-bold text-sm text-paper">
+                                    ${UI.escapeHtml(p.name)}
+                                    ${isWinner ? '<span class="ml-1.5 text-[10px] px-2 py-0.5 rounded bg-spotify text-ink font-bold">+1 ★</span>' : ''}
+                                </div>
+                                <div class="text-xs font-display font-bold tabular-nums text-paper/80">
+                                    ${g ? `Tipp: ${g} (${diff === 0 ? 'Volltreffer!' : `${diff} J. daneben`})` : 'Kein Tipp'}
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+
+                const resEl = document.getElementById('showdown-result');
+                if (resEl) {
+                    resEl.classList.remove('hidden');
+                    const winnerText = winners.length > 0
+                        ? `Gewinner (+1 ★): <strong class="text-paper">${winners.map(w => UI.escapeHtml(w.name)).join(' & ')}</strong> (nur ${bestDiff} ${bestDiff === 1 ? 'Jahr' : 'Jahre'} daneben)`
+                        : 'Kein Tipp abgegeben.';
+                    resEl.innerHTML = `
+                        <div class="text-lg font-display font-bold text-spotify mb-1 tabular-nums">
+                            ${realY} — ${UI.escapeHtml(this.song.title)} (${UI.escapeHtml(this.song.artist)})
+                        </div>
+                        <div class="text-sm text-paper/80">${winnerText}</div>
+                    `;
+                }
+
+                this.updateStepUI();
+                document.getElementById('btn-showdown-continue')?.classList.remove('hidden');
+                Game.renderScoreboard();
+                Game.renderHeader();
+            },
+
+            close() {
+                AudioEngine.stop();
+                UI.closeModal('showdown-modal');
+                if (this.advanceTurnOnClose) {
+                    this.advanceTurnOnClose = false;
+                    Game.startTurn(true);
+                } else if (Game.currentSong) {
+                    AudioEngine.loadSong(Game.currentSong, false, false);
+                }
+            }
+        };
+
+        /**
+         * ============================================================
+         * 10. INITIALISIERUNG
+         * ============================================================
+         */
+        window.UI = UI;
+        window.Setup = Setup;
+        window.Game = Game;
+        window.Showdown = Showdown;
+        window.AudioEngine = AudioEngine;
+        window.SpotifyAuth = SpotifyAuth;
+
+        window.onload = function () {
+            AudioEngine.init();
+            SpotifyAuth.init();
+            Setup.render();
+            Setup.updateBirthYearPreview();
+
+            const nameInput = document.getElementById('input-player-name');
+            if (nameInput) {
+                nameInput.addEventListener('keypress', e => { if (e.key === 'Enter') Setup.addEntry(); });
+            }
+            const memberInput = document.getElementById('input-member-name');
+            if (memberInput) {
+                memberInput.addEventListener('keypress', e => { if (e.key === 'Enter') Setup.confirmAddMember(); });
+            }
+        };
+    </script>
+</body>
+</html>
