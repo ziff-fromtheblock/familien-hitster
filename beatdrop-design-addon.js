@@ -493,23 +493,75 @@
 
             /* --- SPIELERFARBEN-SPOTLIGHT & SCHLANKER SPIEL-HEADER --- */
             body[data-bd-theme] #active-seat-pill,
-            body[data-bd-theme] #active-team-sub {
+            body[data-bd-theme] #active-team-sub,
+            body[data-bd-theme] #btn-toggle-continue,
+            body[data-bd-theme] .bd-old-player-header {
                 display: none !important;
             }
 
-            #bd-player-color-bar {
-                width: 6px;
-                height: 38px;
+            /* Integrierter Spielstand direkt oben im Haupt-Deck */
+            body[data-bd-theme] .bd-integrated-scoreboard {
+                background: transparent !important;
+                border: none !important;
+                box-shadow: none !important;
+                border-bottom: 1px solid var(--bd-border) !important;
+                border-radius: 0 !important;
+                padding: 0 0 0.85rem 0 !important;
+                margin-bottom: 0.75rem !important;
+            }
+
+            body[data-bd-theme] .bd-integrated-scoreboard > div:first-child {
+                padding-right: 0 !important;
+            }
+
+            body[data-bd-theme] #scoreboard {
+                align-items: center !important;
+                gap: 0.65rem !important;
+                padding: 0.2rem 0 !important;
+            }
+
+            body[data-bd-theme] #scoreboard > div {
+                transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                            opacity 0.25s ease,
+                            box-shadow 0.28s ease,
+                            border-color 0.25s ease !important;
+            }
+
+            body[data-bd-theme] #scoreboard > div.bd-sb-active {
+                transform: scale(1.06);
+                opacity: 1 !important;
+                z-index: 2;
+                box-shadow: 0 10px 26px -6px var(--bd-player-glow, var(--bd-accent-glow)),
+                            0 0 0 1px var(--bd-player-hex, var(--bd-accent-from));
+            }
+
+            body[data-bd-theme] #scoreboard > div.bd-sb-inactive {
+                transform: scale(0.95);
+                opacity: 0.68;
+            }
+
+            .bd-sb-turn-pill {
+                display: inline-flex;
+                align-items: center;
+                padding: 1px 6px;
                 border-radius: 9999px;
-                flex-shrink: 0;
+                font-size: 9px;
+                font-weight: 800;
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
                 background: var(--bd-player-hex, var(--bd-accent-from));
-                box-shadow: 0 0 14px var(--bd-player-glow, var(--bd-accent-glow));
-                transition: background-color 0.3s ease, box-shadow 0.3s ease;
+                color: var(--bd-player-text, #ffffff);
+                margin-left: 4px;
+                flex-shrink: 0;
+            }
+
+            #bd-player-color-bar {
+                display: none !important;
             }
 
             body[data-bd-theme] #active-deck-card {
                 background-image: radial-gradient(
-                    circle at 50% 56%,
+                    circle at 50% 60%,
                     var(--bd-player-spotlight, transparent) 0%,
                     var(--bd-player-spotlight-soft, transparent) 38%,
                     transparent 72%
@@ -1003,7 +1055,11 @@
             }
 
             body[data-bd-theme="frost"] #screen-winner .bg-paper {
-            /* --- RESPONSIVE QUERFORMAT (iPad & Laptop: zentral, kompakt & ohne Springen) --- */
+                background: linear-gradient(135deg, var(--bd-accent-from), var(--bd-accent-to)) !important;
+                color: #ffffff !important;
+            }
+
+            /* --- RESPONSIVE QUERFORMAT (iPad & Laptop: zentral, kompakt & 100% ohne Scrollen) --- */
             @media (orientation: landscape) and (max-height: 900px) {
                 body[data-bd-theme] #bd-theme-bar-wrap {
                     padding-top: calc(env(safe-area-inset-top) + 0.35rem) !important;
@@ -1016,41 +1072,31 @@
                     gap: 0 !important;
                 }
                 body[data-bd-theme] #screen-game > * + * {
-                    margin-top: 0.55rem !important;
+                    margin-top: 0.6rem !important;
                 }
-                /* Kompaktes Scoreboard */
-                body[data-bd-theme] #screen-game > div:first-child {
-                    padding: 0.45rem 0.75rem !important;
-                }
-                body[data-bd-theme] #screen-game > div:first-child > div:first-child {
-                    margin-bottom: 0.3rem !important;
-                }
-                body[data-bd-theme] #scoreboard > div {
-                    padding: 0.38rem 0.65rem !important;
-                }
-                /* Haupt-Deck: feste Mindesthöhe verhindert Springen der Zeitlinie, Platte bleibt zentral */
+                /* Integrierter Spielstand & Haupt-Deck mit fester Mindesthöhe (kein Springen) */
                 body[data-bd-theme] #active-deck-card {
-                    padding: 0.7rem 1.15rem !important;
-                    min-height: 318px;
+                    padding: 0.75rem 1.15rem !important;
+                    min-height: 365px;
                     display: flex;
                     flex-direction: column;
                     justify-content: space-between;
                     background-image: radial-gradient(
-                        circle at 50% 48%,
+                        circle at 50% 58%,
                         var(--bd-player-spotlight, transparent) 0%,
                         var(--bd-player-spotlight-soft, transparent) 36%,
                         transparent 68%
                     ) !important;
                 }
-                body[data-bd-theme] #active-deck-card > div:first-child {
+                body[data-bd-theme] .bd-integrated-scoreboard {
+                    padding-bottom: 0.55rem !important;
                     margin-bottom: 0.45rem !important;
-                    padding-bottom: 0.45rem !important;
                 }
-                body[data-bd-theme] #active-player-name {
-                    font-size: 1.35rem !important;
+                body[data-bd-theme] .bd-integrated-scoreboard > div:first-child {
+                    margin-bottom: 0.35rem !important;
                 }
-                body[data-bd-theme] #bd-player-color-bar {
-                    height: 28px;
+                body[data-bd-theme] #scoreboard > div {
+                    padding: 0.42rem 0.7rem !important;
                 }
                 body[data-bd-theme] .bd-deck-body {
                     flex-direction: column !important;
@@ -1064,16 +1110,16 @@
                     padding: 0 !important;
                 }
                 body[data-bd-theme] .bd-vinyl-stage {
-                    width: 118px !important;
-                    height: 118px !important;
+                    width: 124px !important;
+                    height: 124px !important;
                 }
                 body[data-bd-theme] #btn-play.bd-center-play {
-                    width: 48px !important;
-                    height: 48px !important;
+                    width: 50px !important;
+                    height: 50px !important;
                 }
                 body[data-bd-theme] #btn-play.bd-center-play svg {
-                    width: 21px !important;
-                    height: 21px !important;
+                    width: 22px !important;
+                    height: 22px !important;
                 }
                 body[data-bd-theme] #btn-restart.bd-restart-pill {
                     right: -46px;
@@ -1102,14 +1148,14 @@
                     justify-content: center !important;
                 }
                 body[data-bd-theme] #guessing-controls button {
-                    padding: 0.38rem 0.75rem !important;
+                    padding: 0.38rem 0.8rem !important;
                     font-size: 0.75rem !important;
                 }
                 body[data-bd-theme] #reveal-box,
                 body[data-bd-theme] #steal-prompt-box,
                 body[data-bd-theme] #second-chance-box {
-                    margin-top: 0.45rem !important;
-                    padding: 0.65rem 1rem !important;
+                    margin-top: 0.4rem !important;
+                    padding: 0.6rem 0.95rem !important;
                 }
                 body[data-bd-theme] #reveal-verdict {
                     font-size: 1.15rem !important;
@@ -1133,16 +1179,16 @@
                     width: 8.25rem !important;
                 }
                 body[data-bd-theme] #timeline-container .hit-card > div:last-child {
-                    padding: 0.6rem 0.7rem !important;
+                    padding: 0.55rem 0.7rem !important;
                 }
                 body[data-bd-theme] #timeline-container .hit-card .text-3xl {
-                    font-size: 1.5rem !important;
+                    font-size: 1.45rem !important;
                 }
                 body[data-bd-theme] #timeline-container .hit-card .mt-4 {
-                    margin-top: 0.45rem !important;
+                    margin-top: 0.4rem !important;
                 }
                 body[data-bd-theme] #timeline-container .min-h-\\[146px\\] {
-                    min-height: 108px !important;
+                    min-height: 104px !important;
                     width: 3.75rem !important;
                 }
             }
@@ -1338,13 +1384,17 @@
             if (hintEl) sideWrap.appendChild(hintEl);
         }
 
-        // Farb-Akzentbalken neben dem aktiven Spielernamen (ersetzt "Hier / Gegenüber")
-        const seatPill = document.getElementById('active-seat-pill');
-        if (seatPill && seatPill.parentElement && !document.getElementById('bd-player-color-bar')) {
-            const bar = document.createElement('div');
-            bar.id = 'bd-player-color-bar';
-            bar.setAttribute('aria-hidden', 'true');
-            seatPill.parentElement.insertBefore(bar, seatPill);
+        // Spielstand nahtlos oben in das Haupt-Deck integrieren & alte doppelte Kopfzeile ausblenden
+        const deckCard = document.getElementById('active-deck-card');
+        const scoreboardEl = document.getElementById('scoreboard');
+        const scoreboardCard = scoreboardEl && scoreboardEl.parentElement;
+        if (deckCard && scoreboardCard && scoreboardCard.parentElement !== deckCard) {
+            const oldHeader = deckCard.firstElementChild;
+            if (oldHeader && oldHeader.querySelector('#active-player-name')) {
+                oldHeader.classList.add('bd-old-player-header');
+            }
+            scoreboardCard.classList.add('bd-integrated-scoreboard');
+            deckCard.insertBefore(scoreboardCard, deckCard.firstElementChild);
         }
 
         // Showdown-Modal: Play/Pause-Button ebenfalls sauber in die Schallplatte setzen
@@ -1794,6 +1844,7 @@
                         const deckCard = document.getElementById('active-deck-card');
                         if (deckCard) {
                             deckCard.style.setProperty('--bd-player-hex', pColor.hex);
+                            deckCard.style.setProperty('--bd-player-text', pColor.textOnSolid || '#ffffff');
                             deckCard.style.setProperty('--bd-player-glow', hexToRgba(pColor.hex, 0.55));
                             deckCard.style.setProperty('--bd-player-spotlight', hexToRgba(pColor.hex, isFrost ? 0.16 : 0.24));
                             deckCard.style.setProperty('--bd-player-spotlight-soft', hexToRgba(pColor.hex, isFrost ? 0.06 : 0.09));
@@ -1802,6 +1853,23 @@
                         if (timelineCard) {
                             timelineCard.style.borderColor = pColor.border;
                         }
+
+                        // Aktiven Spieler im integrierten Spielstand prominent hervorheben
+                        const sbCards = document.querySelectorAll('#scoreboard > div');
+                        sbCards.forEach((card, idx) => {
+                            const isAct = idx === window.Game.activeIdx;
+                            card.classList.toggle('bd-sb-active', isAct);
+                            card.classList.toggle('bd-sb-inactive', !isAct);
+                            if (isAct && !card.querySelector('.bd-sb-turn-pill')) {
+                                const nameGroup = card.querySelector('.flex.items-center.gap-1\\.5.min-w-0');
+                                if (nameGroup) {
+                                    const pill = document.createElement('span');
+                                    pill.className = 'bd-sb-turn-pill';
+                                    pill.textContent = 'Am Zug';
+                                    nameGroup.appendChild(pill);
+                                }
+                            }
+                        });
                     }
                 };
             }
