@@ -21,9 +21,38 @@
     const THEME_STORAGE_KEY = 'fh_beatdrop_theme';
     let eqInterval = null;
     let isConfettiRunning = false;
+    let openColorPickerId = null;
+    let addPlayerPanelOpen = false;
+    let newPlayerColorPickerOpen = false;
+    let optionsPanelOpen = false;
+
+    const BD_FALLBACK_COLORS = [
+        { id: 'yellow',  name: 'Sonnengelb', hex: '#EAB308', bg: 'rgba(234, 179, 8, 0.16)',   border: 'rgba(234, 179, 8, 0.55)',   textOnSolid: '#171614' },
+        { id: 'teal',    name: 'Petrol',     hex: '#14B8A6', bg: 'rgba(20, 184, 166, 0.16)',  border: 'rgba(20, 184, 166, 0.55)',  textOnSolid: '#171614' },
+        { id: 'coral',   name: 'Korallrot',  hex: '#FF4F2B', bg: 'rgba(255, 79, 43, 0.16)',   border: 'rgba(255, 79, 43, 0.55)',   textOnSolid: '#F6F1E7' },
+        { id: 'sky',     name: 'Himmelblau', hex: '#38BDF8', bg: 'rgba(56, 189, 248, 0.16)',  border: 'rgba(56, 189, 248, 0.55)',  textOnSolid: '#171614' },
+        { id: 'berry',   name: 'Beere',      hex: '#EC4899', bg: 'rgba(236, 72, 153, 0.16)',  border: 'rgba(236, 72, 153, 0.55)',  textOnSolid: '#F6F1E7' },
+        { id: 'violet',  name: 'Violett',    hex: '#A78BFA', bg: 'rgba(167, 139, 250, 0.16)', border: 'rgba(167, 139, 250, 0.55)', textOnSolid: '#171614' },
+        { id: 'emerald', name: 'Smaragd',    hex: '#34D399', bg: 'rgba(52, 211, 153, 0.16)',  border: 'rgba(52, 211, 153, 0.55)',  textOnSolid: '#171614' },
+        { id: 'amber',   name: 'Bernstein',  hex: '#F97316', bg: 'rgba(249, 115, 22, 0.16)',  border: 'rgba(249, 115, 22, 0.55)',  textOnSolid: '#171614' }
+    ];
+
+    function getColorsList() {
+        return (typeof PLAYER_COLORS !== 'undefined' && Array.isArray(PLAYER_COLORS)) ? PLAYER_COLORS : BD_FALLBACK_COLORS;
+    }
+
+    function getColorById(id) {
+        const list = getColorsList();
+        return list.find(c => c.id === id) || list[2];
+    }
+
+    function escapeHtmlSafe(str) {
+        if (window.UI && typeof window.UI.escapeHtml === 'function') return window.UI.escapeHtml(str);
+        return String(str || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] || ch));
+    }
 
     /* ========================================================================
-       1. GOOGLE FONT (Playfair Display für das Retro-Vinyl-Theme)
+       1. GOOGLE FONT & HOME-SCREEN APP ICON (180x180 PNG via Canvas)
        ======================================================================== */
     function injectFonts() {
         if (document.getElementById('bd-retro-font')) return;
@@ -33,6 +62,126 @@
         link.href = 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&display=swap';
         document.head.appendChild(link);
     }
+
+    function createVinylIconDataUrl(theme) {
+        const size = 180;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+
+        const palettes = {
+            neon:  { bg1: '#151029', bg2: '#090912', glow: 'rgba(236, 72, 153, 0.42)', acc1: '#8b5cf6', acc2: '#ec4899', ring: 'rgba(255,255,255,0.16)' },
+            retro: { bg1: '#261b15', bg2: '#140f0d', glow: 'rgba(245, 158, 11, 0.38)', acc1: '#f59e0b', acc2: '#ea580c', ring: 'rgba(251,191,36,0.22)' },
+            frost: { bg1: '#f8fafc', bg2: '#e2e8f0', glow: 'rgba(244, 63, 94, 0.25)',  acc1: '#f43f5e', acc2: '#fb7185', ring: 'rgba(15,23,42,0.14)' }
+        };
+        const p = palettes[theme] || palettes.neon;
+
+        // Hintergrund
+        const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+        bgGrad.addColorStop(0, p.bg1);
+        bgGrad.addColorStop(1, p.bg2);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, size, size);
+
+        // Ambient Glow hinter der Schallplatte
+        const glow = ctx.createRadialGradient(90, 90, 18, 90, 90, 88);
+        glow.addColorStop(0, p.glow);
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, size, size);
+
+        // Schallplatte (dunkles Vinyl)
+        ctx.beginPath();
+        ctx.arc(90, 90, 68, 0, Math.PI * 2);
+        ctx.fillStyle = '#111116';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = p.ring;
+        ctx.stroke();
+
+        // Feine Vinyl-Rillen
+        [58, 50, 42, 34].forEach((r, idx) => {
+            ctx.beginPath();
+            ctx.arc(90, 90, r, 0, Math.PI * 2);
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = idx % 2 === 0 ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.04)';
+            ctx.stroke();
+        });
+
+        // Diagonaler Lichtreflex auf der Platte
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(90, 90, 66, 0, Math.PI * 2);
+        ctx.clip();
+        const sheen = ctx.createLinearGradient(25, 25, 155, 155);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
+        sheen.addColorStop(0.35, 'rgba(255,255,255,0)');
+        sheen.addColorStop(0.65, 'rgba(255,255,255,0)');
+        sheen.addColorStop(1, 'rgba(255,255,255,0.12)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(20, 20, 140, 140);
+        ctx.restore();
+
+        // BeatDrop-Label in der Mitte
+        const labelGrad = ctx.createLinearGradient(62, 62, 118, 118);
+        labelGrad.addColorStop(0, p.acc1);
+        labelGrad.addColorStop(1, p.acc2);
+        ctx.beginPath();
+        ctx.arc(90, 90, 27, 0, Math.PI * 2);
+        ctx.fillStyle = labelGrad;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+        ctx.stroke();
+
+        // Play-Dreieck im Zentrum
+        ctx.beginPath();
+        ctx.moveTo(84, 78);
+        ctx.lineTo(103, 90);
+        ctx.lineTo(84, 102);
+        ctx.closePath();
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+
+        return canvas.toDataURL('image/png');
+    }
+
+    function injectAppleTouchIcon(theme) {
+        try {
+            const activeTheme = theme || document.body.getAttribute('data-bd-theme') || 'neon';
+            const dataUrl = createVinylIconDataUrl(activeTheme);
+            if (!dataUrl) return;
+            let appleLink = document.querySelector('link[rel="apple-touch-icon"]');
+            if (!appleLink) {
+                appleLink = document.createElement('link');
+                appleLink.rel = 'apple-touch-icon';
+                appleLink.sizes = '180x180';
+                document.head.appendChild(appleLink);
+            }
+            appleLink.href = dataUrl;
+        } catch (e) {}
+    }
+
+    function downloadAppIconPng() {
+        try {
+            const activeTheme = document.body.getAttribute('data-bd-theme') || 'neon';
+            const dataUrl = createVinylIconDataUrl(activeTheme);
+            if (!dataUrl) return;
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = 'apple-touch-icon.png';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            if (window.UI && typeof window.UI.toast === 'function') {
+                window.UI.toast('apple-touch-icon.png heruntergeladen – einfach neben index.html auf GitHub laden!');
+            }
+        } catch (e) {}
+    }
+
+    window.downloadHitsterAppIcon = downloadAppIconPng;
 
     /* ========================================================================
        2. KOMPLETTES DESIGN-CSS (THEMES, GLASSMORPHISM & ANIMATIONEN)
@@ -101,52 +250,6 @@
                 --bd-font-display: 'Space Grotesk', sans-serif;
             }
 
-            /* --- BASIS & AMBIENT BACKGROUND --- */
-            body[data-bd-theme] {
-                background-color: var(--bd-bg) !important;
-                background-image: none !important;
-                transition: background-color 0.5s ease, color 0.35s ease;
-            }
-
-            body[data-bd-theme="retro"] .font-display {
-                font-family: var(--bd-font-display) !important;
-            }
-
-            body[data-bd-theme] main {
-                position: relative;
-                z-index: 10;
-                padding-top: calc(env(safe-area-inset-top) + 3.85rem) !important;
-            }
-
-            .bd-ambient-bg {
-                position: fixed;
-                inset: 0;
-                z-index: 0;
-                overflow: hidden;
-                pointer-events: none;
-            }
-
-            .bd-orb {
-                position: absolute;
-                border-radius: 50%;
-                filter: blur(85px);
-                transition: background 0.6s ease;
-                animation: bdFloatOrb 13s infinite alternate ease-in-out;
-                will-change: transform;
-            }
-
-            .bd-orb-1 {
-                width: 55vw;
-                height: 55vw;
-                max-width: 500px;
-                max-height: 500px;
-                background: var(--bd-orb-1);
-                top: -15%;
-                left: -10%;
-            }
-
-            .bd-orb-2 {
-                width: 50vw;
             /* --- BASIS & AMBIENT BACKGROUND (iPadOS-Safari GPU-sicher) --- */
             body[data-bd-theme] {
                 background-color: var(--bd-bg) !important;
@@ -154,6 +257,8 @@
                     radial-gradient(circle at 12% 8%, var(--bd-orb-1) 0%, transparent 48%),
                     radial-gradient(circle at 88% 90%, var(--bd-orb-2) 0%, transparent 50%),
                     radial-gradient(circle at 52% 45%, var(--bd-orb-3) 0%, transparent 55%) !important;
+                background-size: 100% 100% !important;
+                background-repeat: no-repeat !important;
                 background-attachment: scroll !important;
                 transition: background-color 0.4s ease, color 0.3s ease;
             }
@@ -311,36 +416,170 @@
                 border-color: var(--bd-accent-from) !important;
             }
 
-            /* Play-Button Glow beim Abspielen */
-            #btn-play.bd-playing-glow {
-                box-shadow: 0 0 0 6px rgba(29, 185, 84, 0.22), 0 14px 32px -4px rgba(29, 185, 84, 0.55) !important;
-                animation: bdPulseBtn 2s infinite ease-in-out;
+            /* --- SEMANTISCHE FARBEN FÜR AUFLÖSUNG (immer klar Grün / Rot) --- */
+            body[data-bd-theme] #reveal-box.bd-reveal-success {
+                background-color: rgba(16, 185, 129, 0.14) !important;
+                border-color: rgba(16, 185, 129, 0.48) !important;
+            }
+            body[data-bd-theme] #reveal-box.bd-reveal-success #reveal-verdict {
+                color: #10b981 !important;
             }
 
-            /* Play-Button Glow beim Abspielen (ohne scale-Animation, um WebKit-Repaints zu vermeiden) */
-            #btn-play.bd-playing-glow {
-                box-shadow: 0 0 0 6px rgba(29, 185, 84, 0.24), 0 12px 28px -4px rgba(29, 185, 84, 0.5) !important;
+            body[data-bd-theme] #reveal-box.bd-reveal-fail {
+                background-color: rgba(244, 63, 94, 0.14) !important;
+                border-color: rgba(244, 63, 94, 0.48) !important;
+            }
+            body[data-bd-theme] #reveal-box.bd-reveal-fail #reveal-verdict {
+                color: #fb7185 !important;
+            }
+            body[data-bd-theme="frost"] #reveal-box.bd-reveal-fail #reveal-verdict {
+                color: #e11d48 !important;
             }
 
-            /* --- SCHALLPLATTE MIT LICHTREFLEX, SMOOTH-PAUSE & FORTSCHRITTSRING --- */
+            /* --- ZENTRALER PLATTENSPIELER MIT INTEGRIERTEM PLAY/PAUSE-BUTTON --- */
+            .bd-turntable-wrap {
+                position: relative;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0 !important;
+                width: 100%;
+                padding: 4px 0;
+            }
+
             .bd-vinyl-stage {
                 position: relative;
+                width: 158px !important;
+                height: 158px !important;
                 border-radius: 9999px !important;
                 background: var(--bd-glass-inner) !important;
                 border: 1px solid var(--bd-border) !important;
-                box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.25), var(--bd-shadow) !important;
+                box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.28), var(--bd-shadow) !important;
+                display: flex;
+                align-items: center;
+                justify-content: center;
             }
 
-            body[data-bd-theme] #vinyl-disc,
-            body[data-bd-theme] #showdown-vinyl {
+            @media (min-width: 640px) {
+                .bd-vinyl-stage {
+                    width: 178px !important;
+                    height: 178px !important;
+                }
+            }
+
+            body[data-bd-theme] #vinyl-disc {
+                width: 84% !important;
+                height: 84% !important;
                 position: relative;
-                animation: spinVinyl 4.8s linear infinite !important;
+                background:
+                    radial-gradient(circle at center, #141418 0%, #141418 32%, transparent 33%),
+                    repeating-radial-gradient(circle at center, #111114 0px, #111114 2px, #212126 3px, #111114 4px) !important;
+                animation: spinVinyl 5.2s linear infinite !important;
                 animation-play-state: paused !important;
+            }
+
+            body[data-bd-theme] #showdown-vinyl {
+                width: 100% !important;
+                height: 100% !important;
+                position: relative;
+                background:
+                    radial-gradient(circle at center, #141418 0%, #141418 32%, transparent 33%),
+                    repeating-radial-gradient(circle at center, #111114 0px, #111114 2px, #212126 3px, #111114 4px) !important;
+                animation: spinVinyl 5.2s linear infinite !important;
+                animation-play-state: paused !important;
+            }
+
+            /* Showdown-Modal: Zentrierter Play/Pause-Button direkt in der Schallplatte */
+            .bd-sd-vinyl-stage {
+                position: relative;
+                width: 68px;
+                height: 68px;
+                flex-shrink: 0;
+                border-radius: 9999px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border: 1px solid var(--bd-border);
+                box-shadow: var(--bd-shadow);
+            }
+
+            body[data-bd-theme] #showdown-btn-play.bd-sd-center-play {
+                position: absolute !important;
+                top: 50% !important;
+                left: 50% !important;
+                transform: translate(-50%, -50%) !important;
+                width: 34px !important;
+                height: 34px !important;
+                border-radius: 9999px !important;
+                background: linear-gradient(135deg, var(--bd-accent-from), var(--bd-accent-to)) !important;
+                color: #ffffff !important;
+                border: 2px solid rgba(255, 255, 255, 0.3) !important;
+                box-shadow: 0 6px 16px -3px var(--bd-accent-glow) !important;
+                z-index: 4;
+                padding: 0 !important;
+            }
+
+            body[data-bd-theme] #showdown-btn-play.bd-sd-center-play:active {
+                transform: translate(-50%, -50%) scale(0.92) !important;
+            }
+
+            body[data-bd-theme] #showdown-btn-play.bd-sd-center-play svg {
+                width: 15px !important;
+                height: 15px !important;
+            }
+
+            body[data-bd-theme] #showdown-audio-progress {
+                background: linear-gradient(90deg, var(--bd-accent-from), var(--bd-accent-to)) !important;
+            }
+
+            /* Gewinner-Mini-Player & Showdown-Buttons im Theme-Stil */
+            body[data-bd-theme] #winner-btn-play {
+                background: linear-gradient(135deg, var(--bd-accent-from), var(--bd-accent-to)) !important;
+                color: #ffffff !important;
+                border-radius: 9999px !important;
+                box-shadow: 0 6px 18px -4px var(--bd-accent-glow) !important;
+            }
+
+            /* Aufklappbare Spiel-Optionen auf der Startseite */
+            .bd-options-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.75rem;
+                width: 100%;
+                text-align: left;
+                cursor: pointer;
+                background: transparent;
+                border: none;
+                padding: 0;
+                color: inherit;
+            }
+
+            .bd-options-chevron {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 28px;
+                height: 28px;
+                border-radius: 9999px;
+                background: var(--bd-glass);
+                border: 1px solid var(--bd-border);
+                transition: transform 0.22s ease;
+                flex-shrink: 0;
+            }
+
+            .bd-options-chevron.open {
+                transform: rotate(180deg);
             }
 
             body[data-bd-theme] #vinyl-disc.vinyl-spinning,
             body[data-bd-theme] #showdown-vinyl.vinyl-spinning {
                 animation-play-state: running !important;
+            }
+
+            /* Mittleres Loch ausblenden, da dort der Play/Pause-Button sitzt */
+            body[data-bd-theme] #vinyl-disc > div {
+                display: none !important;
             }
 
             /* Realistischer Vinyl-Lichtreflex */
@@ -353,13 +592,66 @@
                 background: conic-gradient(
                     from 45deg,
                     transparent 0deg,
-                    rgba(255, 255, 255, 0.18) 25deg,
+                    rgba(255, 255, 255, 0.16) 25deg,
                     transparent 60deg,
                     transparent 180deg,
-                    rgba(255, 255, 255, 0.14) 205deg,
+                    rgba(255, 255, 255, 0.12) 205deg,
                     transparent 240deg
                 );
                 pointer-events: none;
+            }
+
+            /* Moderner Play/Pause-Button direkt im Zentrum der Schallplatte */
+            body[data-bd-theme] #btn-play.bd-center-play {
+                position: absolute !important;
+                top: 50% !important;
+                left: 50% !important;
+                transform: translate(-50%, -50%) !important;
+                width: 62px !important;
+                height: 62px !important;
+                border-radius: 9999px !important;
+                background: linear-gradient(135deg, var(--bd-accent-from), var(--bd-accent-to)) !important;
+                color: #ffffff !important;
+                border: 3px solid rgba(255, 255, 255, 0.28) !important;
+                box-shadow: 0 10px 26px -4px var(--bd-accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+                z-index: 6;
+                padding: 0 !important;
+            }
+
+            body[data-bd-theme] #btn-play.bd-center-play:active {
+                transform: translate(-50%, -50%) scale(0.93) !important;
+            }
+
+            body[data-bd-theme] #btn-play.bd-center-play svg {
+                width: 26px !important;
+                height: 26px !important;
+            }
+
+            body[data-bd-theme] #btn-play.bd-center-play.bd-playing-glow {
+                box-shadow: 0 0 0 6px var(--bd-accent-soft), 0 12px 30px -4px var(--bd-accent-glow) !important;
+            }
+
+            /* Dezenter "Ab 0:00"-Button neben der Platte */
+            body[data-bd-theme] #btn-restart.bd-restart-pill {
+                position: absolute !important;
+                right: -52px;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 40px !important;
+                height: 40px !important;
+                border-radius: 9999px !important;
+                background: var(--bd-glass-inner) !important;
+                border: 1px solid var(--bd-border) !important;
+                z-index: 5;
+            }
+
+            body[data-bd-theme] #btn-restart.bd-restart-pill:active {
+                transform: translateY(-50%) scale(0.92) !important;
+            }
+
+            body[data-bd-theme] #turntable-arm {
+                z-index: 4;
+                opacity: 0.88;
             }
 
             .bd-progress-ring {
@@ -372,26 +664,28 @@
                 z-index: 3;
             }
 
-            .bd-progress-ring circle.bd-ring-bar {
-                transition: stroke-dashoffset 0.2s linear;
-            }
-
-            /* --- LIVE EQUALIZER BALKEN --- */
+            /* --- LIVE EQUALIZER BALKEN (100% reflow-frei per scaleY) --- */
             #bd-equalizer {
                 display: flex;
                 align-items: flex-end;
                 justify-content: center;
                 gap: 5px;
                 height: 24px;
+                min-height: 24px;
+                max-height: 24px;
+                overflow: hidden;
                 margin-bottom: 4px;
+                contain: layout size style;
             }
 
             .bd-eq-bar {
                 width: 4px;
-                height: 5px;
+                height: 24px;
                 border-radius: 9999px;
                 background: linear-gradient(to top, var(--bd-accent-from), var(--bd-accent-to));
-                transition: height 0.12s ease;
+                transform-origin: bottom center;
+                transform: scaleY(0.2);
+                transition: transform 0.12s ease;
                 opacity: 0.85;
             }
 
@@ -412,6 +706,58 @@
 
             body[data-bd-theme] .animate-pop {
                 animation: bdCardPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+            }
+
+            /* --- RUHIGE MITSPIELER-KARTEN & FARB-POPOVER --- */
+            .bd-player-card {
+                background: var(--bd-glass-inner);
+                border: 1px solid var(--bd-border);
+                border-radius: 1.15rem;
+                padding: 0.85rem 1rem;
+                transition: border-color 0.2s ease, background-color 0.2s ease;
+            }
+
+            .bd-swatch-btn {
+                width: 28px;
+                height: 28px;
+                border-radius: 9999px;
+                border: 2px solid rgba(255, 255, 255, 0.35);
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+                cursor: pointer;
+                flex-shrink: 0;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .bd-swatch-btn:hover {
+                transform: scale(1.08);
+            }
+
+            .bd-color-drawer {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+                margin-top: 0.7rem;
+                padding-top: 0.7rem;
+                border-top: 1px solid var(--bd-border);
+            }
+
+            .bd-quiet-btn {
+                padding: 0.42rem 0.7rem;
+                border-radius: 0.75rem;
+                font-size: 12px;
+                font-weight: 700;
+                background: var(--bd-glass);
+                border: 1px solid var(--bd-border);
+                color: inherit;
+                opacity: 0.85;
+            }
+
+            .bd-quiet-btn:hover {
+                opacity: 1;
+                background: var(--bd-glass-hover);
             }
 
             /* --- FROST-THEME (HELLER APPLE-MUSIC-MODUS) KONTRAST-ANPASSUNGEN --- */
@@ -475,6 +821,19 @@
                 background: #ffffff !important;
                 box-shadow: 0 10px 24px rgba(15, 23, 42, 0.10), 0 0 0 1px rgba(15, 23, 42, 0.06) !important;
             }
+
+            body[data-bd-theme="frost"] input[type="range"].year-slider {
+                background: rgba(15, 23, 42, 0.14) !important;
+            }
+
+            body[data-bd-theme="frost"] #btn-open-top-menu {
+                color: #111827 !important;
+            }
+
+            body[data-bd-theme="frost"] #screen-winner .bg-paper {
+                background: linear-gradient(135deg, var(--bd-accent-from), var(--bd-accent-to)) !important;
+                color: #ffffff !important;
+            }
         `;
         document.head.appendChild(style);
     }
@@ -508,6 +867,8 @@
         document.querySelectorAll('.bd-theme-pill').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.bdSetTheme === valid);
         });
+
+        injectAppleTouchIcon(valid);
     }
 
     function injectThemeSwitcher() {
@@ -543,27 +904,51 @@
 
     function enhanceTurntableAndEqualizer() {
         const vinyl = document.getElementById('vinyl-disc');
-        if (vinyl && vinyl.parentElement && !document.getElementById('bd-vinyl-ring')) {
+        const playBtn = document.getElementById('btn-play');
+        const restartBtn = document.getElementById('btn-restart');
+
+        if (vinyl && vinyl.parentElement) {
             const stage = vinyl.parentElement;
             stage.classList.add('bd-vinyl-stage');
 
+            if (stage.parentElement) {
+                stage.parentElement.classList.add('bd-turntable-wrap');
+            }
+
+            // Play/Pause-Button direkt zentral in die Schallplatte verschieben
+            if (playBtn && playBtn.parentElement !== stage) {
+                const oldControlsWrap = playBtn.parentElement;
+                playBtn.classList.add('bd-center-play');
+                stage.appendChild(playBtn);
+
+                if (restartBtn) {
+                    restartBtn.classList.add('bd-restart-pill');
+                    stage.appendChild(restartBtn);
+                }
+                if (oldControlsWrap && oldControlsWrap !== stage && oldControlsWrap.children.length === 0) {
+                    oldControlsWrap.style.display = 'none';
+                }
+            }
+
             // Kreisförmiger Fortschrittsring um die Schallplatte
-            const svgNS = 'http://www.w3.org/2000/svg';
-            const svg = document.createElementNS(svgNS, 'svg');
-            svg.setAttribute('id', 'bd-vinyl-ring');
-            svg.setAttribute('class', 'bd-progress-ring');
-            svg.setAttribute('viewBox', '0 0 120 120');
-            svg.innerHTML = `
-                <defs>
-                    <linearGradient id="bdRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="var(--bd-accent-from)" />
-                        <stop offset="100%" stop-color="var(--bd-accent-to)" />
-                    </linearGradient>
-                </defs>
-                <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-opacity="0.12" stroke-width="4"></circle>
-                <circle id="bd-vinyl-ring-bar" class="bd-ring-bar" cx="60" cy="60" r="54" fill="none" stroke="url(#bdRingGrad)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="339.29" stroke-dashoffset="339.29"></circle>
-            `;
-            stage.appendChild(svg);
+            if (!document.getElementById('bd-vinyl-ring')) {
+                const svgNS = 'http://www.w3.org/2000/svg';
+                const svg = document.createElementNS(svgNS, 'svg');
+                svg.setAttribute('id', 'bd-vinyl-ring');
+                svg.setAttribute('class', 'bd-progress-ring');
+                svg.setAttribute('viewBox', '0 0 120 120');
+                svg.innerHTML = `
+                    <defs>
+                        <linearGradient id="bdRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="var(--bd-accent-from)" />
+                            <stop offset="100%" stop-color="var(--bd-accent-to)" />
+                        </linearGradient>
+                    </defs>
+                    <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-opacity="0.12" stroke-width="4"></circle>
+                    <circle id="bd-vinyl-ring-bar" class="bd-ring-bar" cx="60" cy="60" r="54" fill="none" stroke="url(#bdRingGrad)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="339.29" stroke-dashoffset="339.29"></circle>
+                `;
+                stage.appendChild(svg);
+            }
         }
 
         // Live-Equalizer direkt über der Fortschrittsleiste einfügen
@@ -576,6 +961,19 @@
             eq.innerHTML = Array.from({ length: 7 }, () => '<div class="bd-eq-bar"></div>').join('');
             progressContainer.prepend(eq);
         }
+
+        // Showdown-Modal: Play/Pause-Button ebenfalls sauber in die Schallplatte setzen
+        const sdVinyl = document.getElementById('showdown-vinyl');
+        const sdPlay = document.getElementById('showdown-btn-play');
+        if (sdVinyl && sdPlay && !document.getElementById('bd-sd-vinyl-stage')) {
+            const sdStage = document.createElement('div');
+            sdStage.id = 'bd-sd-vinyl-stage';
+            sdStage.className = 'bd-sd-vinyl-stage';
+            sdVinyl.parentNode.insertBefore(sdStage, sdVinyl);
+            sdStage.appendChild(sdVinyl);
+            sdPlay.classList.add('bd-sd-center-play');
+            sdStage.appendChild(sdPlay);
+        }
     }
 
     function setEqualizerActive(playing) {
@@ -587,8 +985,8 @@
             if (!eqInterval) {
                 eqInterval = setInterval(() => {
                     bars.forEach(bar => {
-                        const h = Math.floor(Math.random() * 19) + 5;
-                        bar.style.height = `${h}px`;
+                        const scale = (0.2 + Math.random() * 0.8).toFixed(2);
+                        bar.style.transform = `scaleY(${scale})`;
                     });
                 }, 130);
             }
@@ -597,7 +995,7 @@
                 clearInterval(eqInterval);
                 eqInterval = null;
             }
-            bars.forEach(bar => { bar.style.height = '5px'; });
+            bars.forEach(bar => { bar.style.transform = 'scaleY(0.2)'; });
         }
     }
 
@@ -653,6 +1051,330 @@
     }
 
     /* ========================================================================
+       4B. RUHIGERES UX-DESIGN FÜR DIE STARTSEITE ("MITSPIELER") & OHNE WEIHNACHTEN
+       ======================================================================== */
+    function renderCalmPlayersList() {
+        if (!window.Setup) return;
+        const container = document.getElementById('setup-teams-list');
+        if (!container) return;
+
+        const entries = window.Setup.entries || [];
+        if (entries.length === 0) {
+            container.innerHTML = '<div class="text-center py-6 text-sm text-paper/45">Noch keine Mitspieler. Tippe unten auf „+ Mitspieler hinzufügen“.</div>';
+            return;
+        }
+
+        const colors = getColorsList();
+
+        container.innerHTML = entries.map((entry, idx) => {
+            const prof = (typeof AgeEngine !== 'undefined') ? AgeEngine.getTeamProfile(entry.members) : { allKids: false, hasKids: false };
+            const seatArrow = entry.seat === 'top' ? '↑' : '↓';
+            const seatLabel = entry.seat === 'top' ? 'Gegenüber' : 'Hier';
+            const color = getColorById(entry.color);
+            const name = window.Setup.getEntryDisplayName(entry);
+            const isColorOpen = openColorPickerId === entry.id;
+
+            // Nur bei echten Teams (2+ Personen) kompakte Mitglieder-Chips ohne Jahreszahl zum Entfernen anzeigen
+            const teamChips = entry.members.length > 1
+                ? `<div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                    ${entry.members.map((m, mIdx) => `
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 text-[11px] font-semibold text-paper/80">
+                            <span>${escapeHtmlSafe(m.name)}</span>
+                            <button type="button" onclick="Setup.removeMember('${entry.id}', ${mIdx})" class="text-paper/50 hover:text-rose-400 font-bold ml-0.5" title="Aus Team entfernen">×</button>
+                        </span>
+                    `).join('')}
+                   </div>`
+                : '';
+
+            const colorDrawer = isColorOpen
+                ? `<div class="bd-color-drawer">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-paper/50 mr-1">Farbe:</span>
+                    ${colors.map(c => {
+                        const sel = c.id === color.id;
+                        return `<button type="button" data-bd-pick-color="${c.id}" data-bd-team-id="${entry.id}" title="${c.name}" aria-label="Farbe ${c.name}"
+                            class="w-6 h-6 rounded-full transition-transform active:scale-90 ${sel ? 'ring-2 ring-white ring-offset-2 ring-offset-black/40 scale-110' : 'opacity-75 hover:opacity-100'}"
+                            style="background:${c.hex};"></button>`;
+                    }).join('')}
+                   </div>`
+                : '';
+
+            return `
+                <div class="bd-player-card" style="border-color:${isColorOpen ? color.hex : color.border};">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                            <button type="button" data-bd-toggle-color="${entry.id}" title="Spielerfarbe ändern" aria-label="Farbe von ${escapeHtmlSafe(name)} ändern"
+                                class="bd-swatch-btn" style="background:${color.hex};"></button>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-display font-bold text-base sm:text-lg text-paper truncate">${escapeHtmlSafe(name)}</span>
+                                    ${prof.allKids ? '<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-mustard/20 text-mustard">Kids</span>' : ''}
+                                </div>
+                                ${teamChips}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="Setup.toggleSeat('${entry.id}')" title="Tischseite wechseln"
+                                class="bd-quiet-btn transition active:scale-95">
+                                ${seatArrow} ${seatLabel}
+                            </button>
+                            <button type="button" onclick="Setup.openAddMemberModal('${entry.id}')" title="Partner ins Team holen"
+                                class="bd-quiet-btn transition active:scale-95">
+                                + Partner
+                            </button>
+                            ${entries.length > 1 ? `
+                                <button type="button" onclick="Setup.removeEntry(${idx})" aria-label="Mitspieler entfernen"
+                                    class="w-8 h-8 rounded-xl bg-white/5 hover:bg-rose-500/20 text-paper/45 hover:text-rose-400 flex items-center justify-center text-xs font-bold transition">
+                                    ✕
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                    ${colorDrawer}
+                </div>
+            `;
+        }).join('');
+
+        // Klick-Handler für aufklappbare Farbauswahl
+        container.querySelectorAll('[data-bd-toggle-color]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tid = btn.dataset.bdToggleColor;
+                openColorPickerId = (openColorPickerId === tid) ? null : tid;
+                renderCalmPlayersList();
+            });
+        });
+
+        container.querySelectorAll('[data-bd-pick-color]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tid = btn.dataset.bdTeamId;
+                const cid = btn.dataset.bdPickColor;
+                openColorPickerId = null;
+                window.Setup.setColor(tid, cid);
+            });
+        });
+    }
+
+    function enhanceSetupScreen() {
+        const setupScreen = document.getElementById('screen-setup');
+        if (!setupScreen) return;
+
+        // 1. Überschrift verschlanken: "Mitspieler" statt "Wer sitzt heute am Tisch?"
+        const heading = setupScreen.querySelector('h2');
+        if (heading) heading.textContent = 'Mitspieler';
+
+        const introBlock = heading && heading.parentElement;
+        if (introBlock) {
+            const subP = introBlock.querySelector('p');
+            if (subP) subP.style.display = 'none';
+            const eyebrow = introBlock.querySelector('div');
+            if (eyebrow) eyebrow.innerHTML = '<span class="w-2 h-2 rounded-full bg-coral"></span>Familien-Hitster';
+        }
+
+        // Redundanten "Spieler & Teams" + "Auto-Gespeichert"-Header beruhigen
+        const listEl = document.getElementById('setup-teams-list');
+        if (listEl && listEl.previousElementSibling) {
+            const headerRow = listEl.previousElementSibling;
+            const h3 = headerRow.querySelector('h3');
+            if (h3) h3.textContent = 'Am Tisch';
+            const badge = headerRow.querySelector('span');
+            if (badge) badge.style.display = 'none';
+        }
+
+        // 2. "Neuen Platz hinzufügen"-Box hinter einem ruhigen Toggle-Button einklappen
+        const nameInput = document.getElementById('input-player-name');
+        const addBox = nameInput && nameInput.closest('.p-4');
+        if (addBox && !document.getElementById('bd-toggle-add-player')) {
+            const toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.id = 'bd-toggle-add-player';
+            toggleBtn.className = 'w-full py-3 px-4 rounded-2xl border border-dashed border-white/20 hover:border-white/40 text-xs sm:text-sm font-display font-bold text-paper/75 hover:text-paper transition flex items-center justify-center gap-2';
+            toggleBtn.innerHTML = '<span>+ Mitspieler hinzufügen</span>';
+
+            addBox.parentNode.insertBefore(toggleBtn, addBox);
+            addBox.style.display = addPlayerPanelOpen ? '' : 'none';
+            addBox.style.marginTop = '0.75rem';
+
+            toggleBtn.addEventListener('click', () => {
+                addPlayerPanelOpen = !addPlayerPanelOpen;
+                addBox.style.display = addPlayerPanelOpen ? '' : 'none';
+                toggleBtn.innerHTML = addPlayerPanelOpen
+                    ? '<span>− Eingabe ausblenden</span>'
+                    : '<span>+ Mitspieler hinzufügen</span>';
+                if (addPlayerPanelOpen && nameInput) nameInput.focus();
+            });
+
+            // Auch im "Neu hinzufügen"-Bereich die 8 Farben hinter 1 Farbpunkt verstecken
+            const newPicker = document.getElementById('new-player-color-picker');
+            if (newPicker && !document.getElementById('bd-new-color-trigger')) {
+                const trigger = document.createElement('button');
+                trigger.type = 'button';
+                trigger.id = 'bd-new-color-trigger';
+                trigger.className = 'bd-swatch-btn';
+                trigger.title = 'Spielerfarbe wählen';
+                newPicker.parentNode.insertBefore(trigger, newPicker);
+                newPicker.style.display = 'none';
+
+                const syncTriggerColor = () => {
+                    const c = getColorById(window.Setup && window.Setup.newPlayerColor);
+                    trigger.style.background = c.hex;
+                };
+                syncTriggerColor();
+
+                trigger.addEventListener('click', () => {
+                    newPlayerColorPickerOpen = !newPlayerColorPickerOpen;
+                    newPicker.style.display = newPlayerColorPickerOpen ? 'flex' : 'none';
+                });
+
+                newPicker.addEventListener('click', () => {
+                    setTimeout(() => {
+                        syncTriggerColor();
+                        newPlayerColorPickerOpen = false;
+                        newPicker.style.display = 'none';
+                    }, 20);
+                });
+            }
+        }
+
+        // 3. Spiel-Optionen (Ziel-Karten, Showdown, Wiedergabe, Rotation) platzsparend einklappen
+        const targetCardsInput = document.getElementById('input-target-cards');
+        const optionsCard = targetCardsInput && targetCardsInput.closest('.bg-surface');
+        if (optionsCard && !document.getElementById('bd-options-wrapper')) {
+            const wrapper = document.createElement('div');
+            wrapper.id = 'bd-options-wrapper';
+            wrapper.className = 'bg-surface border border-white/10 rounded-3xl p-4 sm:p-5 shadow-xl mb-5';
+
+            const headerBtn = document.createElement('button');
+            headerBtn.type = 'button';
+            headerBtn.className = 'bd-options-header';
+            headerBtn.innerHTML = `
+                <div class="min-w-0">
+                    <div class="font-display font-bold text-base sm:text-lg text-paper">Einstellungen</div>
+                    <div id="bd-options-summary" class="text-xs text-paper/60 mt-0.5 truncate"></div>
+                </div>
+                <span id="bd-options-chevron" class="bd-options-chevron" aria-hidden="true">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </span>
+            `;
+
+            optionsCard.parentNode.insertBefore(wrapper, optionsCard);
+            wrapper.appendChild(headerBtn);
+
+            // Innere Optionen-Grid-Box ohne doppelten Rahmen einbetten
+            optionsCard.classList.remove('bg-surface', 'border', 'border-white/10', 'rounded-3xl', 'p-5', 'sm:p-6', 'shadow-xl', 'mb-5');
+            optionsCard.classList.add('pt-4', 'mt-4', 'border-t', 'border-white/10');
+            optionsCard.style.display = optionsPanelOpen ? '' : 'none';
+            wrapper.appendChild(optionsCard);
+
+            const updateOptionsSummary = () => {
+                const sumEl = document.getElementById('bd-options-summary');
+                if (!sumEl) return;
+                const cards = document.getElementById('input-target-cards')?.value || '10';
+                const sd = document.getElementById('select-showdown-freq')?.value || '3';
+                const pb = document.getElementById('select-playback-mode')?.value || 'continue';
+                const rot = document.getElementById('select-rotation-mode')?.value || 'off';
+                const kids = document.getElementById('checkbox-kids-bonus')?.checked;
+
+                const parts = [`${cards} Karten`];
+                if (kids) parts.push('Kids −2');
+                parts.push(sd === '0' ? 'Ohne Showdown' : `Showdown alle ${sd} Rd.`);
+                parts.push(pb === 'continue' ? 'Läuft durch' : 'Auto-Stop');
+                if (rot === 'timeline') parts.push('Leiste 180°');
+                sumEl.textContent = parts.join(' • ');
+            };
+
+            updateOptionsSummary();
+            optionsCard.addEventListener('change', updateOptionsSummary);
+            optionsCard.addEventListener('click', () => setTimeout(updateOptionsSummary, 25));
+
+            headerBtn.addEventListener('click', () => {
+                optionsPanelOpen = !optionsPanelOpen;
+                optionsCard.style.display = optionsPanelOpen ? '' : 'none';
+                document.getElementById('bd-options-chevron')?.classList.toggle('open', optionsPanelOpen);
+            });
+        }
+
+        // 4. Dezenter 1-Klick-Export für die echte apple-touch-icon.png (neben "Gedächtnis leeren")
+        const resetMemBtn = document.querySelector('button[onclick="Game.resetSongMemory()"]');
+        if (resetMemBtn && resetMemBtn.parentElement && !document.getElementById('bd-btn-download-icon')) {
+            const dlBtn = document.createElement('button');
+            dlBtn.type = 'button';
+            dlBtn.id = 'bd-btn-download-icon';
+            dlBtn.className = 'text-paper/55 hover:text-paper font-bold transition';
+            dlBtn.title = '180×180 App-Icon als apple-touch-icon.png für GitHub & iPad speichern';
+            dlBtn.textContent = '⬇ App-Icon (.png)';
+            dlBtn.addEventListener('click', downloadAppIconPng);
+            resetMemBtn.parentElement.prepend(dlBtn);
+        }
+    }
+
+    function removeChristmasPack() {
+        if (!window.Setup) return;
+
+        // 1. Weihnachten aus den ausgewählten Paketen entfernen
+        if (Array.isArray(window.Setup.selectedHitsterPacks) && window.Setup.selectedHitsterPacks.includes('christmas')) {
+            window.Setup.selectedHitsterPacks = window.Setup.selectedHitsterPacks.filter(id => id !== 'christmas');
+            if (window.Setup.selectedHitsterPacks.length === 0) {
+                window.Setup.selectedHitsterPacks = ['original'];
+            }
+            if (typeof window.Setup.saveOptions === 'function') {
+                window.Setup.saveOptions();
+            }
+        }
+
+        // 2. "Alle"-Button wählt alle 11 Nicht-Weihnachts-Pakete
+        window.Setup.selectAllHitsterPacks = function () {
+            const allWithoutXmas = (typeof HITSTER_PACKS !== 'undefined')
+                ? HITSTER_PACKS.filter(p => p.id !== 'christmas').map(p => p.id)
+                : ['original', 'platinum', 'celebration', 'movies', 'summer', 'guilty', 'bingo', 'rock', 'urban', 'schlager', 'bayern1'];
+            window.Setup.selectedHitsterPacks = allWithoutXmas;
+            window.Setup.saveOptions();
+            window.Setup.renderHitsterPacks();
+            if (window.SpotifyAuth && window.SpotifyAuth.updatePoolBadge) {
+                window.SpotifyAuth.updatePoolBadge();
+            }
+        };
+
+        // 3. Sauberes Label ohne "(o. Weihn.)"
+        const origSummary = window.Setup.getHitsterSummaryLabel.bind(window.Setup);
+        window.Setup.getHitsterSummaryLabel = function (packIds) {
+            const list = (Array.isArray(packIds) ? packIds : window.Setup.selectedHitsterPacks).filter(id => id !== 'christmas');
+            if (list.length >= 11) return 'Alle 11 Hitster-Pakete';
+            return origSummary(list);
+        };
+
+        // 4. DOM nach jedem Render der Hitster-Pakete bereinigen
+        const origRenderPacks = window.Setup.renderHitsterPacks.bind(window.Setup);
+        window.Setup.renderHitsterPacks = function () {
+            origRenderPacks();
+
+            const tabBtn = document.getElementById('tab-source-hitster');
+            if (tabBtn) tabBtn.textContent = 'Hitster-Pakete (11)';
+
+            const xmasBtn = document.querySelector('#hitster-pack-selector button[onclick*="christmas"]');
+            if (xmasBtn) xmasBtn.remove();
+
+            const noXmasBtn = document.querySelector('#panel-source-hitster button[onclick*="selectHitsterWithoutChristmas"]');
+            if (noXmasBtn) noXmasBtn.style.display = 'none';
+
+            const allBtn = document.querySelector('#panel-source-hitster button[onclick*="selectAllHitsterPacks"]');
+            if (allBtn) allBtn.textContent = 'Alle (11)';
+
+            const countEl = document.getElementById('hitster-selection-count');
+            if (countEl) {
+                const activeCount = (window.Setup.selectedHitsterPacks || []).filter(id => id !== 'christmas').length;
+                countEl.textContent = `${activeCount} von 11 Paketen aktiv`;
+            }
+        };
+
+        window.Setup.renderHitsterPacks();
+        if (window.SpotifyAuth && window.SpotifyAuth.updatePoolBadge) {
+            window.SpotifyAuth.updatePoolBadge();
+        }
+    }
+
+    /* ========================================================================
        5. SAUBERES WRAPPING DER BESTEHENDEN HOOKS (100 % LOGIK-ERHALT)
        ======================================================================== */
     function hookExistingApp() {
@@ -660,6 +1382,51 @@
             // Verhindert Spotify-SDK-Fehler, falls das SDK vor SpotifyAuth.initWebPlayer() feuert
             if (typeof window.onSpotifyWebPlaybackSDKReady !== 'function') {
                 window.onSpotifyWebPlaybackSDKReady = function () {};
+            }
+
+            // Ruhigere Mitspieler-Liste einhängen
+            if (window.Setup && typeof window.Setup.renderList === 'function') {
+                window.Setup.renderList = function () {
+                    renderCalmPlayersList();
+                };
+                window.Setup.renderList();
+            }
+
+            // "Jg. 1983"-Badge im aktiven Spiel ausblenden (nur Kids-Hinweis behalten)
+            if (window.Game && typeof window.Game.renderHeaderAndScoreboard === 'function') {
+                const origHeader = window.Game.renderHeaderAndScoreboard.bind(window.Game);
+                window.Game.renderHeaderAndScoreboard = function () {
+                    origHeader();
+                    const badge = document.getElementById('active-player-badge');
+                    if (badge) {
+                        const txt = (badge.textContent || '').trim();
+                        badge.style.display = txt.startsWith('Jg.') ? 'none' : '';
+                    }
+                };
+            }
+
+            // Knackige Auflösungs-Texte ("Volltreffer!" / "Daneben!") + echte Semantik-Farben
+            if (window.Game && typeof window.Game.resolveTurn === 'function') {
+                const origResolve = window.Game.resolveTurn.bind(window.Game);
+                window.Game.resolveTurn = function (slotIdx, stealInfo) {
+                    origResolve(slotIdx, stealInfo);
+                    const revealBox = document.getElementById('reveal-box');
+                    const verdictEl = document.getElementById('reveal-verdict');
+                    if (!revealBox || !verdictEl) return;
+
+                    revealBox.classList.remove('bd-reveal-success', 'bd-reveal-fail');
+                    const raw = (verdictEl.textContent || '').toLowerCase();
+
+                    if (raw.includes('volltreffer') || raw.includes('richtig')) {
+                        verdictEl.textContent = raw.includes('toleranz') ? 'Volltreffer! (Toleranz)' : 'Volltreffer!';
+                        revealBox.classList.add('bd-reveal-success');
+                    } else if (raw.includes('geklaut')) {
+                        verdictEl.textContent = '⚡ Geklaut!';
+                    } else if (raw.includes('daneben')) {
+                        verdictEl.textContent = raw.includes('beide') ? 'Beide daneben!' : 'Daneben!';
+                        revealBox.classList.add('bd-reveal-fail');
+                    }
+                };
             }
 
             if (window.AudioEngine && typeof window.AudioEngine.syncPlayStateUI === 'function') {
@@ -705,9 +1472,12 @@
     function initAddon() {
         try {
             injectFonts();
+            injectAppleTouchIcon();
             injectStyles();
             injectAmbientAndConfetti();
             injectThemeSwitcher();
+            enhanceSetupScreen();
+            removeChristmasPack();
             enhanceTurntableAndEqualizer();
             hookExistingApp();
             console.info('[BeatDrop Design-Addon] erfolgreich geladen.');
