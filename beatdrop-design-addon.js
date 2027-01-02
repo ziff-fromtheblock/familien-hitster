@@ -18,6 +18,10 @@
 (function () {
     'use strict';
 
+    // Verhindert doppelte Initialisierung (z. B. bei doppeltem Script-Tag)
+    if (window.__BD_DESIGN_ADDON_LOADED__) return;
+    window.__BD_DESIGN_ADDON_LOADED__ = true;
+
     const THEME_STORAGE_KEY = 'fh_beatdrop_theme';
     let eqInterval = null;
     let isConfettiRunning = false;
@@ -488,7 +492,8 @@
             }
 
             /* --- SPIELERFARBEN-SPOTLIGHT & SCHLANKER SPIEL-HEADER --- */
-            body[data-bd-theme] #active-seat-pill {
+            body[data-bd-theme] #active-seat-pill,
+            body[data-bd-theme] #active-team-sub {
                 display: none !important;
             }
 
@@ -998,11 +1003,7 @@
             }
 
             body[data-bd-theme="frost"] #screen-winner .bg-paper {
-                background: linear-gradient(135deg, var(--bd-accent-from), var(--bd-accent-to)) !important;
-                color: #ffffff !important;
-            }
-
-            /* --- RESPONSIVE QUERFORMAT (iPad & Laptop: alles ohne Scrollen im Blick) --- */
+            /* --- RESPONSIVE QUERFORMAT (iPad & Laptop: zentral, kompakt & ohne Springen) --- */
             @media (orientation: landscape) and (max-height: 900px) {
                 body[data-bd-theme] #bd-theme-bar-wrap {
                     padding-top: calc(env(safe-area-inset-top) + 0.35rem) !important;
@@ -1019,27 +1020,31 @@
                 }
                 /* Kompaktes Scoreboard */
                 body[data-bd-theme] #screen-game > div:first-child {
-                    padding: 0.5rem 0.75rem !important;
+                    padding: 0.45rem 0.75rem !important;
                 }
                 body[data-bd-theme] #screen-game > div:first-child > div:first-child {
-                    margin-bottom: 0.35rem !important;
+                    margin-bottom: 0.3rem !important;
                 }
                 body[data-bd-theme] #scoreboard > div {
-                    padding: 0.4rem 0.65rem !important;
+                    padding: 0.38rem 0.65rem !important;
                 }
-                /* Kompaktes Haupt-Deck mit nebeneinander liegendem Player + Controls */
+                /* Haupt-Deck: feste Mindesthöhe verhindert Springen der Zeitlinie, Platte bleibt zentral */
                 body[data-bd-theme] #active-deck-card {
-                    padding: 0.7rem 1.1rem !important;
+                    padding: 0.7rem 1.15rem !important;
+                    min-height: 318px;
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: space-between;
                     background-image: radial-gradient(
-                        circle at 32% 58%,
+                        circle at 50% 48%,
                         var(--bd-player-spotlight, transparent) 0%,
-                        var(--bd-player-spotlight-soft, transparent) 32%,
-                        transparent 64%
+                        var(--bd-player-spotlight-soft, transparent) 36%,
+                        transparent 68%
                     ) !important;
                 }
                 body[data-bd-theme] #active-deck-card > div:first-child {
-                    margin-bottom: 0.55rem !important;
-                    padding-bottom: 0.5rem !important;
+                    margin-bottom: 0.45rem !important;
+                    padding-bottom: 0.45rem !important;
                 }
                 body[data-bd-theme] #active-player-name {
                     font-size: 1.35rem !important;
@@ -1048,40 +1053,40 @@
                     height: 28px;
                 }
                 body[data-bd-theme] .bd-deck-body {
-                    flex-direction: row !important;
+                    flex-direction: column !important;
                     align-items: center !important;
                     justify-content: center !important;
-                    gap: 2.25rem !important;
+                    gap: 0.45rem !important;
+                    margin: auto 0;
                 }
                 body[data-bd-theme] .bd-turntable-wrap {
-                    width: auto !important;
+                    width: 100% !important;
                     padding: 0 !important;
-                    margin-right: 1.75rem;
                 }
                 body[data-bd-theme] .bd-vinyl-stage {
-                    width: 114px !important;
-                    height: 114px !important;
+                    width: 118px !important;
+                    height: 118px !important;
                 }
                 body[data-bd-theme] #btn-play.bd-center-play {
-                    width: 46px !important;
-                    height: 46px !important;
+                    width: 48px !important;
+                    height: 48px !important;
                 }
                 body[data-bd-theme] #btn-play.bd-center-play svg {
-                    width: 20px !important;
-                    height: 20px !important;
+                    width: 21px !important;
+                    height: 21px !important;
                 }
                 body[data-bd-theme] #btn-restart.bd-restart-pill {
-                    right: -44px;
+                    right: -46px;
                     width: 34px !important;
                     height: 34px !important;
                 }
                 body[data-bd-theme] .bd-deck-side {
-                    flex: 1;
-                    max-width: 420px;
+                    width: 100%;
+                    max-width: 440px;
                     display: flex;
                     flex-direction: column;
-                    align-items: stretch;
-                    gap: 0.45rem;
+                    align-items: center;
+                    gap: 0.4rem;
                 }
                 body[data-bd-theme] #bd-equalizer {
                     height: 16px;
@@ -1094,23 +1099,23 @@
                 }
                 body[data-bd-theme] #guessing-controls {
                     padding-top: 0 !important;
-                    justify-content: flex-start !important;
+                    justify-content: center !important;
                 }
                 body[data-bd-theme] #guessing-controls button {
-                    padding: 0.4rem 0.75rem !important;
+                    padding: 0.38rem 0.75rem !important;
                     font-size: 0.75rem !important;
                 }
                 body[data-bd-theme] #reveal-box,
                 body[data-bd-theme] #steal-prompt-box,
                 body[data-bd-theme] #second-chance-box {
-                    margin-top: 0.55rem !important;
-                    padding: 0.7rem 1rem !important;
+                    margin-top: 0.45rem !important;
+                    padding: 0.65rem 1rem !important;
                 }
                 body[data-bd-theme] #reveal-verdict {
                     font-size: 1.15rem !important;
-                    margin-bottom: 0.15rem !important;
+                    margin-bottom: 0.1rem !important;
                 }
-                /* Kompakte Zeitlinie (passt komplett ins Bild) */
+                /* Kompakte Zeitlinie (passt komplett ins Bild & bleibt ruhig stehen) */
                 body[data-bd-theme] #timeline-rotatable {
                     padding: 0.65rem 1rem !important;
                 }
@@ -1217,6 +1222,13 @@
         document.querySelectorAll('.bd-theme-pill').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.bdSetTheme === valid);
         });
+
+        // Spielerfarben-Spotlight bei laufendem Spiel sofort an das neue Theme anpassen
+        try {
+            if (window.Game && Array.isArray(window.Game.players) && window.Game.players.length > 0 && typeof window.Game.renderHeaderAndScoreboard === 'function') {
+                window.Game.renderHeaderAndScoreboard();
+            }
+        } catch (e) {}
 
         injectAppleTouchIcon(valid);
     }
