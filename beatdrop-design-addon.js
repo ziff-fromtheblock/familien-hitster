@@ -147,30 +147,25 @@
 
             .bd-orb-2 {
                 width: 50vw;
-                height: 50vw;
-                max-width: 440px;
-                max-height: 440px;
-                background: var(--bd-orb-2);
-                bottom: -12%;
-                right: -10%;
-                animation-delay: -4.5s;
+            /* --- BASIS & AMBIENT BACKGROUND (iPadOS-Safari GPU-sicher) --- */
+            body[data-bd-theme] {
+                background-color: var(--bd-bg) !important;
+                background-image:
+                    radial-gradient(circle at 12% 8%, var(--bd-orb-1) 0%, transparent 48%),
+                    radial-gradient(circle at 88% 90%, var(--bd-orb-2) 0%, transparent 50%),
+                    radial-gradient(circle at 52% 45%, var(--bd-orb-3) 0%, transparent 55%) !important;
+                background-attachment: scroll !important;
+                transition: background-color 0.4s ease, color 0.3s ease;
             }
 
-            .bd-orb-3 {
-                width: 42vw;
-                height: 42vw;
-                max-width: 360px;
-                max-height: 360px;
-                background: var(--bd-orb-3);
-                top: 38%;
-                left: 50%;
-                transform: translateX(-50%);
-                animation-delay: -9s;
+            body[data-bd-theme="retro"] .font-display {
+                font-family: var(--bd-font-display) !important;
             }
 
-            @keyframes bdFloatOrb {
-                0% { transform: translate(0, 0) scale(1); }
-                100% { transform: translate(26px, 34px) scale(1.12); }
+            body[data-bd-theme] main {
+                position: relative;
+                z-index: 10;
+                padding-top: calc(env(safe-area-inset-top) + 0.75rem) !important;
             }
 
             /* --- KONFETTI CANVAS --- */
@@ -183,20 +178,25 @@
                 z-index: 100;
             }
 
-            /* --- LIVE THEME-SWITCHER OBEN LINKS --- */
-            #bd-theme-switcher {
-                position: fixed;
-                top: calc(env(safe-area-inset-top) + 0.75rem);
-                left: 0.75rem;
-                z-index: 40;
+            /* --- LIVE THEME-SWITCHER (im Dokumentfluss, verdeckt niemals das Scoreboard) --- */
+            #bd-theme-bar-wrap {
+                position: relative;
+                z-index: 20;
+                max-width: 72rem;
+                margin: 0 auto;
+                padding: calc(env(safe-area-inset-top) + 0.75rem) 1rem 0 1rem;
                 display: flex;
+                align-items: center;
+                justify-content: flex-start;
+            }
+
+            #bd-theme-switcher {
+                display: inline-flex;
                 align-items: center;
                 gap: 4px;
                 padding: 4px;
                 border-radius: 9999px;
                 background: var(--bd-glass-strong);
-                backdrop-filter: blur(20px);
-                -webkit-backdrop-filter: blur(20px);
                 border: 1px solid var(--bd-border);
                 box-shadow: var(--bd-shadow);
             }
@@ -226,14 +226,14 @@
                 box-shadow: 0 4px 14px -2px var(--bd-accent-glow);
             }
 
-            /* --- GLASSMORPHISM AUF BESTEHENDEN FLÄCHEN --- */
+            /* --- GLASSMORPHISM (KEIN verschachteltes backdrop-filter für 100% iPad-Stabilität) --- */
             body[data-bd-theme] .bg-surface,
             body[data-bd-theme] .bg-surface\\/80,
             body[data-bd-theme] .bg-surface\\/60,
             body[data-bd-theme] .bg-surface\\/90 {
-                background-color: var(--bd-glass) !important;
-                backdrop-filter: blur(22px);
-                -webkit-backdrop-filter: blur(22px);
+                background-color: var(--bd-glass-strong) !important;
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
                 border-color: var(--bd-border);
                 box-shadow: var(--bd-shadow);
             }
@@ -244,23 +244,26 @@
             body[data-bd-theme] .bg-table\\/80,
             body[data-bd-theme] .bg-table\\/60 {
                 background-color: var(--bd-glass-inner) !important;
-                backdrop-filter: blur(14px);
-                -webkit-backdrop-filter: blur(14px);
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
             }
 
             body[data-bd-theme] #top-menu-bar {
                 background-color: var(--bd-glass-strong) !important;
-                backdrop-filter: blur(24px);
-                -webkit-backdrop-filter: blur(24px);
                 border-bottom-color: var(--bd-border) !important;
             }
 
-            /* Modals bekommen etwas dichteres Glas für top Lesbarkeit */
+            /* Modals mit hoher Deckkraft & ohne WebKit-Blur-Artefakte */
             body[data-bd-theme] [id$="-modal"] > div {
                 background-color: var(--bd-glass-strong) !important;
-                backdrop-filter: blur(28px);
-                -webkit-backdrop-filter: blur(28px);
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
                 border-color: var(--bd-border) !important;
+            }
+
+            /* Verhindert iPad-Layer-Drop bei der drehbaren Zeitlinie */
+            body[data-bd-theme] #timeline-rotatable {
+                will-change: auto !important;
             }
 
             /* --- BUTTON-VEREDELUNG & TAKTILES FEEDBACK --- */
@@ -314,9 +317,9 @@
                 animation: bdPulseBtn 2s infinite ease-in-out;
             }
 
-            @keyframes bdPulseBtn {
-                0%, 100% { transform: scale(1); }
-                50% { transform: scale(1.03); }
+            /* Play-Button Glow beim Abspielen (ohne scale-Animation, um WebKit-Repaints zu vermeiden) */
+            #btn-play.bd-playing-glow {
+                box-shadow: 0 0 0 6px rgba(29, 185, 84, 0.24), 0 12px 28px -4px rgba(29, 185, 84, 0.5) !important;
             }
 
             /* --- SCHALLPLATTE MIT LICHTREFLEX, SMOOTH-PAUSE & FORTSCHRITTSRING --- */
@@ -477,19 +480,12 @@
     }
 
     /* ========================================================================
-       3. DOM-ELEMENTE EINBAUEN (ORBS, SWITCHER, VINYL-RING, EQUALIZER, KONFETTI)
+       3. DOM-ELEMENTE EINBAUEN (KONFETTI, SWITCHER, VINYL-RING, EQUALIZER)
        ======================================================================== */
     function injectAmbientAndConfetti() {
-        if (!document.querySelector('.bd-ambient-bg')) {
-            const bg = document.createElement('div');
-            bg.className = 'bd-ambient-bg';
-            bg.innerHTML = `
-                <div class="bd-orb bd-orb-1"></div>
-                <div class="bd-orb bd-orb-2"></div>
-                <div class="bd-orb bd-orb-3"></div>
-            `;
-            document.body.prepend(bg);
-        }
+        // Alte blur-Orbs entfernen, falls sie noch im DOM existieren
+        const oldBg = document.querySelector('.bd-ambient-bg');
+        if (oldBg) oldBg.remove();
 
         if (!document.getElementById('bd-confetti-canvas')) {
             const canvas = document.createElement('canvas');
@@ -516,6 +512,9 @@
 
     function injectThemeSwitcher() {
         if (document.getElementById('bd-theme-switcher')) return;
+        const wrap = document.createElement('div');
+        wrap.id = 'bd-theme-bar-wrap';
+
         const bar = document.createElement('div');
         bar.id = 'bd-theme-switcher';
         bar.setAttribute('role', 'group');
@@ -528,7 +527,14 @@
         bar.querySelectorAll('.bd-theme-pill').forEach(btn => {
             btn.addEventListener('click', () => applyTheme(btn.dataset.bdSetTheme));
         });
-        document.body.appendChild(bar);
+
+        wrap.appendChild(bar);
+        const mainEl = document.querySelector('main');
+        if (mainEl && mainEl.parentNode) {
+            mainEl.parentNode.insertBefore(wrap, mainEl);
+        } else {
+            document.body.prepend(wrap);
+        }
 
         let saved = 'neon';
         try { saved = localStorage.getItem(THEME_STORAGE_KEY) || 'neon'; } catch (e) {}
@@ -708,19 +714,6 @@
         } catch (err) {
             console.warn('BeatDrop Design-Addon Init-Hinweis:', err);
         }
-    }
-
-    /* ========================================================================
-       6. INITIALISIERUNG
-       ======================================================================== */
-    function initAddon() {
-        injectFonts();
-        injectStyles();
-        injectAmbientAndConfetti();
-        injectThemeSwitcher();
-        enhanceTurntableAndEqualizer();
-        hookExistingApp();
-        console.info('[BeatDrop Design-Addon] erfolgreich geladen.');
     }
 
     if (document.readyState === 'loading') {
