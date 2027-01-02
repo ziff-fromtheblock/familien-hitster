@@ -46,6 +46,122 @@
         return list.find(c => c.id === id) || list[2];
     }
 
+    function hexToRgba(hex, alpha) {
+        const clean = String(hex || '#c084fc').replace('#', '').trim();
+        const full = clean.length === 3
+            ? clean.split('').map(c => c + c).join('')
+            : clean.padEnd(6, '0').slice(0, 6);
+        const r = parseInt(full.slice(0, 2), 16) || 192;
+        const g = parseInt(full.slice(2, 4), 16) || 132;
+        const b = parseInt(full.slice(4, 6), 16) || 252;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    // Deutsche Filmtitel für Filmmusik, Disney & Serien-Hits (Auflösung + Zeitlinie + Showdown)
+    const FILM_TITLES_DE = {
+        'probier s mal mit gemutlichkeit': 'Das Dschungelbuch',
+        'hey pippi langstrumpf': 'Pippi Langstrumpf',
+        'die biene maja': 'Die Biene Maja',
+        'the imperial march': 'Star Wars',
+        'eye of the tiger': 'Rocky III',
+        'flashdance what a feeling': 'Flashdance',
+        'ghostbusters': 'Ghostbusters',
+        'footloose': 'Footloose',
+        'purple rain': 'Purple Rain',
+        'the power of love': 'Zurück in die Zukunft',
+        'johnny b goode': 'Zurück in die Zukunft',
+        'don t you forget about me': 'The Breakfast Club',
+        'take my breath away': 'Top Gun',
+        'danger zone': 'Top Gun',
+        'i ve had the time of my life': 'Dirty Dancing',
+        'be my baby': 'Dirty Dancing',
+        'under the sea': 'Arielle, die Meerjungfrau',
+        'i will always love you': 'Bodyguard',
+        'a whole new world': 'Aladdin',
+        'circle of life': 'Der König der Löwen',
+        'hakuna matata': 'Der König der Löwen',
+        'i like to move it': 'Madagascar',
+        'you ve got a friend in me': 'Toy Story',
+        'i ll be there for you': 'Friends',
+        'my heart will go on': 'Titanic',
+        'i don t want to miss a thing': 'Armageddon',
+        'all star': 'Shrek',
+        'i m a believer': 'Shrek',
+        'lady marmalade': 'Moulin Rouge',
+        'lose yourself': '8 Mile',
+        'he s a pirate': 'Fluch der Karibik',
+        'axel f': 'Beverly Hills Cop',
+        'skyfall': 'James Bond: Skyfall',
+        'let it go': 'Die Eiskönigin',
+        'into the unknown': 'Die Eiskönigin 2',
+        'happy': 'Ich – Einfach unverbesserlich 2',
+        'see you again': 'Fast & Furious 7',
+        'how far i ll go': 'Vaiana',
+        'can t stop the feeling': 'Trolls',
+        'try everything': 'Zoomania',
+        'shallow': 'A Star Is Born',
+        'sunflower': 'Spider-Man: A New Universe',
+        'we don t talk about bruno': 'Encanto',
+        'what was i made for': 'Barbie',
+        'dance the night': 'Barbie',
+        'oh pretty woman': 'Pretty Woman',
+        'stand by me': 'Stand by Me',
+        'my girl': 'My Girl',
+        'mrs robinson': 'Die Reifeprüfung',
+        'stayin alive': 'Saturday Night Fever',
+        'you re the one that i want': 'Grease',
+        'mamma mia': 'Mamma Mia!',
+        'kung fu fighting': 'Kung Fu Panda',
+        'hooked on a feeling': 'Guardians of the Galaxy',
+        'mr blue sky': 'Guardians of the Galaxy Vol. 2',
+        'born to be wild': 'Easy Rider',
+        'gangsta s paradise': 'Dangerous Minds',
+        'bitter sweet symphony': 'Eiskalte Engel',
+        'bye bye bye': 'Deadpool & Wolverine',
+        'should i stay or should i go': 'Stranger Things',
+        'running up that hill': 'Stranger Things',
+        'hedwig s theme': 'Harry Potter',
+        'theme from jurassic park': 'Jurassic Park',
+        'mission impossible': 'Mission: Impossible',
+        'the pink panther theme': 'Der rosarote Panther',
+        'remember me': 'Coco',
+        'beauty and the beast': 'Die Schöne und das Biest',
+        'can you feel the love tonight': 'Der König der Löwen',
+        'colors of the wind': 'Pocahontas',
+        'reflection': 'Mulan',
+        'kiss the girl': 'Arielle, die Meerjungfrau',
+        'part of your world': 'Arielle, die Meerjungfrau',
+        'a million dreams': 'The Greatest Showman',
+        'this is me': 'The Greatest Showman',
+        'city of stars': 'La La Land',
+        'no time to die': 'James Bond: Keine Zeit zu sterben'
+    };
+
+    function normalizeFilmKey(title) {
+        return String(title || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/\([^)]*\)/g, ' ')
+            .replace(/\[[^\]]*\]/g, ' ')
+            .replace(/\s-\s*(from |remaster|radio edit|single|album|original).*$/i, '')
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim();
+    }
+
+    function getGermanFilmTitle(song) {
+        if (!song || !song.title) return null;
+        const key = normalizeFilmKey(song.title);
+        if (FILM_TITLES_DE[key]) return FILM_TITLES_DE[key];
+        // Teil-Abgleich für Spotify-Varianten (z. B. "Let It Go - From Frozen")
+        for (const [k, film] of Object.entries(FILM_TITLES_DE)) {
+            if (k.length >= 6 && (key.startsWith(k + ' ') || key === k)) {
+                return film;
+            }
+        }
+        return null;
+    }
+
     function escapeHtmlSafe(str) {
         if (window.UI && typeof window.UI.escapeHtml === 'function') return window.UI.escapeHtml(str);
         return String(str || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] || ch));
@@ -369,6 +485,57 @@
             /* Verhindert iPad-Layer-Drop bei der drehbaren Zeitlinie */
             body[data-bd-theme] #timeline-rotatable {
                 will-change: auto !important;
+            }
+
+            /* --- SPIELERFARBEN-SPOTLIGHT & SCHLANKER SPIEL-HEADER --- */
+            body[data-bd-theme] #active-seat-pill {
+                display: none !important;
+            }
+
+            #bd-player-color-bar {
+                width: 6px;
+                height: 38px;
+                border-radius: 9999px;
+                flex-shrink: 0;
+                background: var(--bd-player-hex, var(--bd-accent-from));
+                box-shadow: 0 0 14px var(--bd-player-glow, var(--bd-accent-glow));
+                transition: background-color 0.3s ease, box-shadow 0.3s ease;
+            }
+
+            body[data-bd-theme] #active-deck-card {
+                background-image: radial-gradient(
+                    circle at 50% 56%,
+                    var(--bd-player-spotlight, transparent) 0%,
+                    var(--bd-player-spotlight-soft, transparent) 38%,
+                    transparent 72%
+                ) !important;
+                transition: border-color 0.3s ease, background-image 0.35s ease;
+            }
+
+            /* Film-Badge bei Soundtracks (Auflösung, Showdown & Zeitlinie) */
+            .bd-film-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                margin-left: 6px;
+                padding: 2px 8px;
+                border-radius: 9999px;
+                font-size: 11px;
+                font-weight: 700;
+                background: var(--bd-accent-soft);
+                color: var(--bd-accent-solid);
+                border: 1px solid var(--bd-border);
+                vertical-align: middle;
+            }
+
+            .bd-card-film {
+                margin-top: 4px;
+                font-size: 10px;
+                font-weight: 700;
+                color: #4f46e5;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
 
             /* --- BUTTON-VEREDELUNG & TAKTILES FEEDBACK --- */
@@ -834,6 +1001,189 @@
                 background: linear-gradient(135deg, var(--bd-accent-from), var(--bd-accent-to)) !important;
                 color: #ffffff !important;
             }
+
+            /* --- RESPONSIVE QUERFORMAT (iPad & Laptop: alles ohne Scrollen im Blick) --- */
+            @media (orientation: landscape) and (max-height: 900px) {
+                body[data-bd-theme] #bd-theme-bar-wrap {
+                    padding-top: calc(env(safe-area-inset-top) + 0.35rem) !important;
+                }
+                body[data-bd-theme] main {
+                    padding-top: 0.35rem !important;
+                    padding-bottom: 0.5rem !important;
+                }
+                body[data-bd-theme] #screen-game {
+                    gap: 0 !important;
+                }
+                body[data-bd-theme] #screen-game > * + * {
+                    margin-top: 0.55rem !important;
+                }
+                /* Kompaktes Scoreboard */
+                body[data-bd-theme] #screen-game > div:first-child {
+                    padding: 0.5rem 0.75rem !important;
+                }
+                body[data-bd-theme] #screen-game > div:first-child > div:first-child {
+                    margin-bottom: 0.35rem !important;
+                }
+                body[data-bd-theme] #scoreboard > div {
+                    padding: 0.4rem 0.65rem !important;
+                }
+                /* Kompaktes Haupt-Deck mit nebeneinander liegendem Player + Controls */
+                body[data-bd-theme] #active-deck-card {
+                    padding: 0.7rem 1.1rem !important;
+                    background-image: radial-gradient(
+                        circle at 32% 58%,
+                        var(--bd-player-spotlight, transparent) 0%,
+                        var(--bd-player-spotlight-soft, transparent) 32%,
+                        transparent 64%
+                    ) !important;
+                }
+                body[data-bd-theme] #active-deck-card > div:first-child {
+                    margin-bottom: 0.55rem !important;
+                    padding-bottom: 0.5rem !important;
+                }
+                body[data-bd-theme] #active-player-name {
+                    font-size: 1.35rem !important;
+                }
+                body[data-bd-theme] #bd-player-color-bar {
+                    height: 28px;
+                }
+                body[data-bd-theme] .bd-deck-body {
+                    flex-direction: row !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    gap: 2.25rem !important;
+                }
+                body[data-bd-theme] .bd-turntable-wrap {
+                    width: auto !important;
+                    padding: 0 !important;
+                    margin-right: 1.75rem;
+                }
+                body[data-bd-theme] .bd-vinyl-stage {
+                    width: 114px !important;
+                    height: 114px !important;
+                }
+                body[data-bd-theme] #btn-play.bd-center-play {
+                    width: 46px !important;
+                    height: 46px !important;
+                }
+                body[data-bd-theme] #btn-play.bd-center-play svg {
+                    width: 20px !important;
+                    height: 20px !important;
+                }
+                body[data-bd-theme] #btn-restart.bd-restart-pill {
+                    right: -44px;
+                    width: 34px !important;
+                    height: 34px !important;
+                }
+                body[data-bd-theme] .bd-deck-side {
+                    flex: 1;
+                    max-width: 420px;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: stretch;
+                    gap: 0.45rem;
+                }
+                body[data-bd-theme] #bd-equalizer {
+                    height: 16px;
+                    min-height: 16px;
+                    max-height: 16px;
+                    margin-bottom: 2px;
+                }
+                body[data-bd-theme] .bd-eq-bar {
+                    height: 16px;
+                }
+                body[data-bd-theme] #guessing-controls {
+                    padding-top: 0 !important;
+                    justify-content: flex-start !important;
+                }
+                body[data-bd-theme] #guessing-controls button {
+                    padding: 0.4rem 0.75rem !important;
+                    font-size: 0.75rem !important;
+                }
+                body[data-bd-theme] #reveal-box,
+                body[data-bd-theme] #steal-prompt-box,
+                body[data-bd-theme] #second-chance-box {
+                    margin-top: 0.55rem !important;
+                    padding: 0.7rem 1rem !important;
+                }
+                body[data-bd-theme] #reveal-verdict {
+                    font-size: 1.15rem !important;
+                    margin-bottom: 0.15rem !important;
+                }
+                /* Kompakte Zeitlinie (passt komplett ins Bild) */
+                body[data-bd-theme] #timeline-rotatable {
+                    padding: 0.65rem 1rem !important;
+                }
+                body[data-bd-theme] #timeline-rotatable > div:first-child {
+                    margin-bottom: 0.4rem !important;
+                }
+                body[data-bd-theme] #timeline-rotatable h3 {
+                    font-size: 1rem !important;
+                }
+                body[data-bd-theme] #timeline-container {
+                    padding-bottom: 0.25rem !important;
+                    padding-top: 0.1rem !important;
+                }
+                body[data-bd-theme] #timeline-container .hit-card {
+                    width: 8.25rem !important;
+                }
+                body[data-bd-theme] #timeline-container .hit-card > div:last-child {
+                    padding: 0.6rem 0.7rem !important;
+                }
+                body[data-bd-theme] #timeline-container .hit-card .text-3xl {
+                    font-size: 1.5rem !important;
+                }
+                body[data-bd-theme] #timeline-container .hit-card .mt-4 {
+                    margin-top: 0.45rem !important;
+                }
+                body[data-bd-theme] #timeline-container .min-h-\\[146px\\] {
+                    min-height: 108px !important;
+                    width: 3.75rem !important;
+                }
+            }
+
+            /* --- KLEINE SMARTPHONES (Hochformat: sauber lesbar & kompakt) --- */
+            @media (max-width: 480px) {
+                body[data-bd-theme] main {
+                    padding-left: 0.65rem !important;
+                    padding-right: 0.65rem !important;
+                }
+                body[data-bd-theme] #bd-theme-bar-wrap {
+                    padding-left: 0.65rem !important;
+                    padding-right: 0.65rem !important;
+                }
+                body[data-bd-theme] #active-deck-card,
+                body[data-bd-theme] #timeline-rotatable {
+                    padding: 0.9rem !important;
+                    border-radius: 1.35rem !important;
+                }
+                body[data-bd-theme] #active-player-name {
+                    font-size: 1.35rem !important;
+                }
+                body[data-bd-theme] .bd-vinyl-stage {
+                    width: 132px !important;
+                    height: 132px !important;
+                }
+                body[data-bd-theme] #btn-play.bd-center-play {
+                    width: 52px !important;
+                    height: 52px !important;
+                }
+                body[data-bd-theme] #btn-restart.bd-restart-pill {
+                    right: -44px;
+                    width: 34px !important;
+                    height: 34px !important;
+                }
+                body[data-bd-theme] #timeline-container .hit-card {
+                    width: 7.75rem !important;
+                }
+                body[data-bd-theme] #timeline-container .hit-card .text-3xl {
+                    font-size: 1.55rem !important;
+                }
+                body[data-bd-theme] #timeline-container .min-h-\\[146px\\] {
+                    min-height: 124px !important;
+                    width: 3.65rem !important;
+                }
+            }
         `;
         document.head.appendChild(style);
     }
@@ -960,6 +1310,29 @@
             eq.setAttribute('aria-hidden', 'true');
             eq.innerHTML = Array.from({ length: 7 }, () => '<div class="bd-eq-bar"></div>').join('');
             progressContainer.prepend(eq);
+        }
+
+        // Player-Bereich für kompaktes Querformat strukturieren (alle Original-IDs bleiben erhalten)
+        const deckBody = progressContainer && progressContainer.parentElement;
+        if (deckBody && !deckBody.classList.contains('bd-deck-body')) {
+            deckBody.classList.add('bd-deck-body');
+            const controlsEl = document.getElementById('guessing-controls');
+            const hintEl = document.getElementById('kids-hint-result');
+            const sideWrap = document.createElement('div');
+            sideWrap.className = 'bd-deck-side w-full max-w-md flex flex-col items-center gap-3';
+            deckBody.appendChild(sideWrap);
+            if (progressContainer) sideWrap.appendChild(progressContainer);
+            if (controlsEl) sideWrap.appendChild(controlsEl);
+            if (hintEl) sideWrap.appendChild(hintEl);
+        }
+
+        // Farb-Akzentbalken neben dem aktiven Spielernamen (ersetzt "Hier / Gegenüber")
+        const seatPill = document.getElementById('active-seat-pill');
+        if (seatPill && seatPill.parentElement && !document.getElementById('bd-player-color-bar')) {
+            const bar = document.createElement('div');
+            bar.id = 'bd-player-color-bar';
+            bar.setAttribute('aria-hidden', 'true');
+            seatPill.parentElement.insertBefore(bar, seatPill);
         }
 
         // Showdown-Modal: Play/Pause-Button ebenfalls sauber in die Schallplatte setzen
@@ -1313,86 +1686,7 @@
         if (!window.Setup) return;
 
         // 1. Weihnachten aus den ausgewählten Paketen entfernen
-        if (Array.isArray(window.Setup.selectedHitsterPacks) && window.Setup.selectedHitsterPacks.includes('christmas')) {
-            window.Setup.selectedHitsterPacks = window.Setup.selectedHitsterPacks.filter(id => id !== 'christmas');
-            if (window.Setup.selectedHitsterPacks.length === 0) {
-                window.Setup.selectedHitsterPacks = ['original'];
-            }
-            if (typeof window.Setup.saveOptions === 'function') {
-                window.Setup.saveOptions();
-            }
-        }
-
-        // 2. "Alle"-Button wählt alle 11 Nicht-Weihnachts-Pakete
-        window.Setup.selectAllHitsterPacks = function () {
-            const allWithoutXmas = (typeof HITSTER_PACKS !== 'undefined')
-                ? HITSTER_PACKS.filter(p => p.id !== 'christmas').map(p => p.id)
-                : ['original', 'platinum', 'celebration', 'movies', 'summer', 'guilty', 'bingo', 'rock', 'urban', 'schlager', 'bayern1'];
-            window.Setup.selectedHitsterPacks = allWithoutXmas;
-            window.Setup.saveOptions();
-            window.Setup.renderHitsterPacks();
-            if (window.SpotifyAuth && window.SpotifyAuth.updatePoolBadge) {
-                window.SpotifyAuth.updatePoolBadge();
-            }
-        };
-
-        // 3. Sauberes Label ohne "(o. Weihn.)"
-        const origSummary = window.Setup.getHitsterSummaryLabel.bind(window.Setup);
-        window.Setup.getHitsterSummaryLabel = function (packIds) {
-            const list = (Array.isArray(packIds) ? packIds : window.Setup.selectedHitsterPacks).filter(id => id !== 'christmas');
-            if (list.length >= 11) return 'Alle 11 Hitster-Pakete';
-            return origSummary(list);
-        };
-
-        // 4. DOM nach jedem Render der Hitster-Pakete bereinigen
-        const origRenderPacks = window.Setup.renderHitsterPacks.bind(window.Setup);
-        window.Setup.renderHitsterPacks = function () {
-            origRenderPacks();
-
-            const tabBtn = document.getElementById('tab-source-hitster');
-            if (tabBtn) tabBtn.textContent = 'Hitster-Pakete (11)';
-
-            const xmasBtn = document.querySelector('#hitster-pack-selector button[onclick*="christmas"]');
-            if (xmasBtn) xmasBtn.remove();
-
-            const noXmasBtn = document.querySelector('#panel-source-hitster button[onclick*="selectHitsterWithoutChristmas"]');
-            if (noXmasBtn) noXmasBtn.style.display = 'none';
-
-            const allBtn = document.querySelector('#panel-source-hitster button[onclick*="selectAllHitsterPacks"]');
-            if (allBtn) allBtn.textContent = 'Alle (11)';
-
-            const countEl = document.getElementById('hitster-selection-count');
-            if (countEl) {
-                const activeCount = (window.Setup.selectedHitsterPacks || []).filter(id => id !== 'christmas').length;
-                countEl.textContent = `${activeCount} von 11 Paketen aktiv`;
-            }
-        };
-
-        window.Setup.renderHitsterPacks();
-        if (window.SpotifyAuth && window.SpotifyAuth.updatePoolBadge) {
-            window.SpotifyAuth.updatePoolBadge();
-        }
-    }
-
-    /* ========================================================================
-       5. SAUBERES WRAPPING DER BESTEHENDEN HOOKS (100 % LOGIK-ERHALT)
-       ======================================================================== */
-    function hookExistingApp() {
-        try {
-            // Verhindert Spotify-SDK-Fehler, falls das SDK vor SpotifyAuth.initWebPlayer() feuert
-            if (typeof window.onSpotifyWebPlaybackSDKReady !== 'function') {
-                window.onSpotifyWebPlaybackSDKReady = function () {};
-            }
-
-            // Ruhigere Mitspieler-Liste einhängen
-            if (window.Setup && typeof window.Setup.renderList === 'function') {
-                window.Setup.renderList = function () {
-                    renderCalmPlayersList();
-                };
-                window.Setup.renderList();
-            }
-
-            // "Jg. 1983"-Badge im aktiven Spiel ausblenden (nur Kids-Hinweis behalten)
+            // "Jg. 1983"-Badge ausblenden + Spielerfarben-Spotlight hinter der Schallplatte setzen
             if (window.Game && typeof window.Game.renderHeaderAndScoreboard === 'function') {
                 const origHeader = window.Game.renderHeaderAndScoreboard.bind(window.Game);
                 window.Game.renderHeaderAndScoreboard = function () {
@@ -1402,29 +1696,108 @@
                         const txt = (badge.textContent || '').trim();
                         badge.style.display = txt.startsWith('Jg.') ? 'none' : '';
                     }
+
+                    const activePlayer = window.Game.players && window.Game.players[window.Game.activeIdx];
+                    if (activePlayer) {
+                        const pColor = getColorById(activePlayer.color);
+                        const isFrost = document.body.getAttribute('data-bd-theme') === 'frost';
+                        const deckCard = document.getElementById('active-deck-card');
+                        if (deckCard) {
+                            deckCard.style.setProperty('--bd-player-hex', pColor.hex);
+                            deckCard.style.setProperty('--bd-player-glow', hexToRgba(pColor.hex, 0.55));
+                            deckCard.style.setProperty('--bd-player-spotlight', hexToRgba(pColor.hex, isFrost ? 0.16 : 0.24));
+                            deckCard.style.setProperty('--bd-player-spotlight-soft', hexToRgba(pColor.hex, isFrost ? 0.06 : 0.09));
+                        }
+                        const timelineCard = document.getElementById('timeline-rotatable');
+                        if (timelineCard) {
+                            timelineCard.style.borderColor = pColor.border;
+                        }
+                    }
                 };
             }
 
-            // Knackige Auflösungs-Texte ("Volltreffer!" / "Daneben!") + echte Semantik-Farben
+            // Zeitlinien-Karten bei Filmmusik um den deutschen Filmtitel ergänzen
+            if (window.Game && typeof window.Game.renderTimeline === 'function') {
+                const origTimeline = window.Game.renderTimeline.bind(window.Game);
+                window.Game.renderTimeline = function () {
+                    origTimeline();
+                    const activePlayer = window.Game.players && window.Game.players[window.Game.activeIdx];
+                    if (!activePlayer || !Array.isArray(activePlayer.timeline)) return;
+                    const cardEls = document.querySelectorAll('#timeline-container .hit-card');
+                    activePlayer.timeline.forEach((song, idx) => {
+                        const film = getGermanFilmTitle(song);
+                        const cardEl = cardEls[idx];
+                        if (film && cardEl && !cardEl.querySelector('.bd-card-film')) {
+                            const textWrap = cardEl.querySelector('.mt-4');
+                            if (textWrap) {
+                                const filmEl = document.createElement('div');
+                                filmEl.className = 'bd-card-film';
+                                filmEl.textContent = `🎬 ${film}`;
+                                textWrap.appendChild(filmEl);
+                            }
+                        }
+                    });
+                };
+            }
+
+            // Knackige Auflösungs-Texte ("Volltreffer!" / "Daneben!"), kurzer Weiter-Button & deutscher Filmtitel
             if (window.Game && typeof window.Game.resolveTurn === 'function') {
                 const origResolve = window.Game.resolveTurn.bind(window.Game);
                 window.Game.resolveTurn = function (slotIdx, stealInfo) {
                     origResolve(slotIdx, stealInfo);
                     const revealBox = document.getElementById('reveal-box');
                     const verdictEl = document.getElementById('reveal-verdict');
-                    if (!revealBox || !verdictEl) return;
+                    const infoEl = document.getElementById('reveal-song-info');
+                    const nextBtn = document.getElementById('btn-next-turn');
 
-                    revealBox.classList.remove('bd-reveal-success', 'bd-reveal-fail');
-                    const raw = (verdictEl.textContent || '').toLowerCase();
+                    if (revealBox && verdictEl) {
+                        revealBox.classList.remove('bd-reveal-success', 'bd-reveal-fail');
+                        const raw = (verdictEl.textContent || '').toLowerCase();
 
-                    if (raw.includes('volltreffer') || raw.includes('richtig')) {
-                        verdictEl.textContent = raw.includes('toleranz') ? 'Volltreffer! (Toleranz)' : 'Volltreffer!';
-                        revealBox.classList.add('bd-reveal-success');
-                    } else if (raw.includes('geklaut')) {
-                        verdictEl.textContent = '⚡ Geklaut!';
-                    } else if (raw.includes('daneben')) {
-                        verdictEl.textContent = raw.includes('beide') ? 'Beide daneben!' : 'Daneben!';
-                        revealBox.classList.add('bd-reveal-fail');
+                        if (raw.includes('volltreffer') || raw.includes('richtig')) {
+                            verdictEl.textContent = raw.includes('toleranz') ? 'Volltreffer! (Toleranz)' : 'Volltreffer!';
+                            revealBox.classList.add('bd-reveal-success');
+                        } else if (raw.includes('geklaut')) {
+                            verdictEl.textContent = '⚡ Geklaut!';
+                        } else if (raw.includes('daneben')) {
+                            verdictEl.textContent = raw.includes('beide') ? 'Beide daneben!' : 'Daneben!';
+                            revealBox.classList.add('bd-reveal-fail');
+                        }
+                    }
+
+                    // Kurzer Button-Text nach dem Raten
+                    if (nextBtn) {
+                        const txt = (nextBtn.textContent || '').trim();
+                        if (txt.includes('Nächster Platz')) nextBtn.textContent = 'Nächster ➔';
+                        else if (txt.includes('Ausgleichsrunde')) nextBtn.textContent = 'Ausgleich ➔';
+                        else if (txt.includes('Stechen')) nextBtn.textContent = 'Stechen ➔';
+                        else if (txt.includes('Siegerehrung')) nextBtn.textContent = 'Siegerehrung ➔';
+                    }
+
+                    // Deutscher Filmtitel bei Filmmusik in der Auflösung ergänzen
+                    const song = window.Game.currentSong;
+                    const film = getGermanFilmTitle(song);
+                    if (film && infoEl && !infoEl.querySelector('.bd-film-badge')) {
+                        const badge = document.createElement('span');
+                        badge.className = 'bd-film-badge';
+                        badge.textContent = `🎬 ${film}`;
+                        infoEl.appendChild(badge);
+                    }
+                };
+            }
+
+            // Auch im Showdown-Ergebnis den deutschen Filmtitel anzeigen
+            if (window.Showdown && typeof window.Showdown.reveal === 'function') {
+                const origSdReveal = window.Showdown.reveal.bind(window.Showdown);
+                window.Showdown.reveal = function () {
+                    origSdReveal();
+                    const film = getGermanFilmTitle(window.Showdown.song);
+                    const heading = document.querySelector('#showdown-result > div:first-child');
+                    if (film && heading && !heading.querySelector('.bd-film-badge')) {
+                        const badge = document.createElement('span');
+                        badge.className = 'bd-film-badge';
+                        badge.textContent = `🎬 ${film}`;
+                        heading.appendChild(badge);
                     }
                 };
             }
