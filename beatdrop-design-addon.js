@@ -1682,10 +1682,88 @@
         }
     }
 
+    function hideChristmasDom() {
+        // Tab-Beschriftung auf 11 Pakete anpassen
+        const hitsterTab = document.getElementById('tab-source-hitster');
+        if (hitsterTab) hitsterTab.textContent = 'Hitster-Pakete (11)';
+
+        // "Alle (12)" -> "Alle (11)" & "Ohne Weihnachten" ausblenden
+        const allBtn = document.querySelector('button[onclick="Setup.selectAllHitsterPacks()"]');
+        if (allBtn) allBtn.textContent = 'Alle (11)';
+        const noXmasBtn = document.querySelector('button[onclick="Setup.selectHitsterWithoutChristmas()"]');
+        if (noXmasBtn) noXmasBtn.style.display = 'none';
+
+        // Christmas-Kachel im Selector ausblenden
+        const xmasCard = document.querySelector('#hitster-pack-selector button[onclick*="christmas"]');
+        if (xmasCard) xmasCard.style.display = 'none';
+
+        // Zähler sauber auf "... von 11 Paketen aktiv" setzen
+        const countEl = document.getElementById('hitster-selection-count');
+        if (countEl && window.Setup && Array.isArray(window.Setup.selectedHitsterPacks)) {
+            const activeCount = window.Setup.selectedHitsterPacks.filter(id => id !== 'christmas').length;
+            countEl.textContent = `${activeCount} von 11 Paketen aktiv`;
+        }
+    }
+
     function removeChristmasPack() {
         if (!window.Setup) return;
 
         // 1. Weihnachten aus den ausgewählten Paketen entfernen
+        if (Array.isArray(window.Setup.selectedHitsterPacks) && window.Setup.selectedHitsterPacks.includes('christmas')) {
+            window.Setup.selectedHitsterPacks = window.Setup.selectedHitsterPacks.filter(id => id !== 'christmas');
+            if (window.Setup.selectedHitsterPacks.length === 0) {
+                window.Setup.selectedHitsterPacks = ['original'];
+            }
+            if (typeof window.Setup.saveOptions === 'function') {
+                window.Setup.saveOptions();
+            }
+        }
+
+        // 2. "Alle"-Button so anpassen, dass Weihnachten nicht wieder aktiviert wird
+        if (typeof window.Setup.selectAllHitsterPacks === 'function') {
+            window.Setup.selectAllHitsterPacks = function () {
+                if (typeof HITSTER_PACKS !== 'undefined' && Array.isArray(HITSTER_PACKS)) {
+                    window.Setup.selectedHitsterPacks = HITSTER_PACKS.filter(p => p.id !== 'christmas').map(p => p.id);
+                }
+                if (typeof window.Setup.saveOptions === 'function') window.Setup.saveOptions();
+                if (typeof window.Setup.renderHitsterPacks === 'function') window.Setup.renderHitsterPacks();
+                if (window.SpotifyAuth && typeof window.SpotifyAuth.updatePoolBadge === 'function') {
+                    window.SpotifyAuth.updatePoolBadge();
+                }
+            };
+        }
+
+        hideChristmasDom();
+    }
+
+    /* ========================================================================
+       5. SAUBERE HOOKS IN DIE BESTEHENDE APP (OHNE SPIELLOGIK ZU ÄNDERN)
+       ======================================================================== */
+    function hookExistingApp() {
+        try {
+            // Fallback für Spotify Web Playback SDK (verhindert Konsolen-Fehler)
+            if (typeof window.onSpotifyWebPlaybackSDKReady !== 'function') {
+                window.onSpotifyWebPlaybackSDKReady = function () {};
+            }
+
+            // Ruhige Mitspieler-Liste auf der Startseite einklinken
+            if (window.Setup && typeof window.Setup.renderList === 'function') {
+                window.Setup.renderList = function () {
+                    renderCalmPlayersList();
+                };
+                renderCalmPlayersList();
+            }
+
+            // Hitster-Pakete: Weihnachten auch nach jedem Neurendern ausgeblendet halten
+            if (window.Setup && typeof window.Setup.renderHitsterPacks === 'function') {
+                const origRenderPacks = window.Setup.renderHitsterPacks.bind(window.Setup);
+                window.Setup.renderHitsterPacks = function () {
+                    origRenderPacks();
+                    hideChristmasDom();
+                };
+                hideChristmasDom();
+            }
+
             // "Jg. 1983"-Badge ausblenden + Spielerfarben-Spotlight hinter der Schallplatte setzen
             if (window.Game && typeof window.Game.renderHeaderAndScoreboard === 'function') {
                 const origHeader = window.Game.renderHeaderAndScoreboard.bind(window.Game);
